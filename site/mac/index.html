@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Mac 一键分享 · 纸上收件箱</title>
+  <meta name="description" content="用 macOS 自带的「自动操作」建立一个快速操作，选中 PDF、图片或 HTML，就可以从右键菜单或键盘发到 Kindle。">
+  <link rel="canonical" href="https://puzhen.fun/kindle/mac/">
+  <link rel="icon" href="../icon.png">
+  <script>try { document.documentElement.dataset.theme = localStorage.getItem('fv-theme') || 'light' } catch {}</script>
+  <link rel="stylesheet" href="../main.css">
+  <script src="../main.js" defer></script>
+</head>
+<body class="guide">
+  <header><nav class="wrap">
+    <a class="brand" href="../"><img width="30" height="30" src="../icon.png" alt=""><span data-en="Kindle Inbox">纸上收件箱</span></a>
+    <div class="links"><a href="../#share" data-en="← Share">← 一键分享</a><a href="../ios/">iPhone / iPad</a><a href="../mac/" aria-current="page">Mac</a><a href="../android/">Android</a></div>
+    <div class="actions"><button id="language" aria-label="Language">EN</button><button id="theme" aria-label="切换主题"><i></i></button><a class="button small" href="../#install" data-en="Download">下载</a></div>
+  </nav></header>
+  <main>
+    <section class="hero">
+      <div class="wrap">
+        <p class="eyebrow">Mac</p>
+        <h1><span data-en="Select in Finder.">在访达选中文件，</span><br><em data-en="Send with a shortcut.">按一下快捷键。</em></h1>
+        <p class="lead" data-en="Use Automator to send a PDF, picture or HTML document from Finder’s context menu or with a keyboard shortcut.">用 macOS 自带的「自动操作」建立一个快速操作，选中 PDF、图片或 HTML，就可以从右键菜单或键盘发到 Kindle。</p>
+      </div>
+    </section>
+    <div class="wrap instructions">
+      <ol>
+      <li>
+        <h2 data-en="Pair your computer and Kindle">先配对电脑和 Kindle</h2>
+        <p data-en="Move the unzipped KindleInbox-tools folder to your home folder. Make sure it contains setup.py. Run the command in Terminal and import the generated kindle-inbox.json on the reader.">把解压得到的 KindleInbox-tools 文件夹移到个人主目录，确认里面有 setup.py。在终端运行以下命令，再将生成的 kindle-inbox.json 导入阅读器。</p>
+        <div class="snippet"><pre><code id="cmd0">python3 "$HOME/KindleInbox-tools/setup.py"</code></pre><button data-copy="cmd0" data-en="Copy">复制</button></div>
+      </li>
+      <li>
+        <h2 data-en="Create a Quick Action">新建快速操作</h2>
+        <p data-en="In Automator, create a Quick Action that receives files or folders in Finder. Add Run Shell Script, set Pass input to “as arguments”, paste the command below and save as Send to Kindle.">打开「自动操作」，新建「快速操作」。工作流程接收访达中的「文件或文件夹」。添加「运行 Shell 脚本」，将「传递输入」设为「作为自变量」，粘贴以下命令。保存为「发送到 Kindle」。</p>
+        <div class="snippet"><pre><code id="cmd1">export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+python3 "$HOME/KindleInbox-tools/kindle-push/scripts/push.py" --raw -- "$@"</code></pre><button data-copy="cmd1" data-en="Copy">复制</button></div>
+      </li>
+      <li>
+        <h2 data-en="Assign a keyboard shortcut">给它分配一个组合键</h2>
+        <p data-en="Open System Settings → Keyboard → Keyboard Shortcuts → Services → Files and Folders. Assign an unused shortcut such as ⌃⌥K to Send to Kindle. Select one or more files and press the shortcut. The last file requests automatic opening.">打开「系统设置 → 键盘 → 键盘快捷键 → 服务 → 文件和文件夹」，找到「发送到 Kindle」，设置一个空闲组合键，例如 ⌃⌥K。选中一份或多份文件按键发送。开启自动打开时，Kindle 会打开最后一份。</p>
+      </li>
+      </ol>
+      <aside>
+        <img src="../inbox.png" width="1440" height="1720" alt="Kindle" loading="lazy">
+        <a class="button" href="https://github.com/nitpicker55555/KindleInbox/releases/latest/download/KindleInbox-tools.zip" data-en="Download desktop tools">下载电脑工具包</a>
+        <a href="https://github.com/nitpicker55555/KindleInbox#quickstart" data-en="Kindle pairing →">阅读器配对步骤 →</a>
+      </aside>
+      <p class="note" data-en="The --raw flag preserves HTML. For web links rendered as PDFs, install Chrome and Node.js 18+ and use the command line or agent skill.">命令中的 --raw 会保留 HTML 原文。想把网址排版为 PDF，可以安装 Chrome 和 Node.js 18+，通过命令行或 Agent Skill 发送。</p>
+    </div>
+  </main>
+  <footer class="wrap"><a href="../" data-en="← Kindle Inbox">← 纸上收件箱</a><a href="../#install" data-en="Downloads">安装与配对</a><a href="https://github.com/nitpicker55555/KindleInbox">GitHub</a></footer>
+</body>
+</html>

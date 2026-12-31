@@ -2,9 +2,8 @@ const root = document.documentElement;
 const language = document.querySelector('#language');
 const theme = document.querySelector('#theme');
 const labels = Array.from(document.querySelectorAll('[data-en]'));
-const choices = Array.from(document.querySelectorAll('[data-image]'));
-const screen = document.querySelector('#screen');
 const chinese = labels.map(item => item.innerHTML);
+const galleries = document.querySelectorAll('.gallery');
 let preferred = navigator.language.startsWith('zh') ? 'zh' : 'en';
 try { preferred = localStorage.getItem('fv-lang') || preferred; } catch {}
 
@@ -17,7 +16,13 @@ function translate(lang) {
     if (en) item.textContent = item.dataset.en;
     else item.innerHTML = chinese[index];
   });
-  screen.alt = document.querySelector('[aria-pressed=true] strong').textContent;
+  for (const item of document.querySelectorAll('[data-label]')) {
+    item.dataset.zhLabel ||= item.getAttribute('aria-label');
+    item.setAttribute('aria-label', en ? item.dataset.label : item.dataset.zhLabel);
+  }
+  for (const gallery of galleries) {
+    gallery.querySelector('.device img').alt = gallery.querySelector('[aria-pressed=true] strong').textContent;
+  }
 }
 translate(preferred);
 language.onclick = () => {
@@ -29,13 +34,34 @@ theme.onclick = () => {
   root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
   try { localStorage.setItem('fv-theme', root.dataset.theme); } catch {}
 };
-for (const choice of choices) {
-  choice.onclick = () => {
-    for (const option of choices) option.setAttribute('aria-pressed', String(option === choice));
-    screen.src = choice.dataset.image + '.png';
-    screen.alt = choice.querySelector('strong').textContent;
-    if (matchMedia('(max-width:790px)').matches && screen.getBoundingClientRect().top < 0) {
-      screen.parentElement.scrollIntoView({ block: 'start' });
+
+for (const gallery of galleries) {
+  const preview = gallery.querySelector('.device img');
+  const choices = gallery.querySelectorAll('[data-image]');
+  for (const choice of choices) {
+    choice.onclick = () => {
+      for (const option of choices) option.setAttribute('aria-pressed', String(option === choice));
+      preview.src = choice.dataset.image + '.png';
+      preview.alt = choice.querySelector('strong').textContent;
+      if (matchMedia('(max-width:810px)').matches && preview.getBoundingClientRect().top < 0) {
+        preview.parentElement.scrollIntoView({ block: 'start' });
+      }
+    };
+  }
+}
+
+for (const button of document.querySelectorAll('[data-copy]')) {
+  button.onclick = async () => {
+    const code = document.getElementById(button.dataset.copy);
+    try {
+      await navigator.clipboard.writeText(code.textContent);
+      button.textContent = root.lang === 'en' ? 'Copied' : '已复制';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents(code);
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      button.textContent = root.lang === 'en' ? 'Press ⌘C' : '按 ⌘C 复制';
     }
   };
 }

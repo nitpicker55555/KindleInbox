@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>iPhone / iPad 一键分享 · 纸上收件箱</title>
+  <meta name="description" content="先用「快捷指令」把入口放进共享菜单。以后在「照片」或「文件」里选好内容，点「共享 → 发送到 Kindle」。">
+  <link rel="canonical" href="https://puzhen.fun/kindle/ios/">
+  <link rel="icon" href="../icon.png">
+  <script>try { document.documentElement.dataset.theme = localStorage.getItem('fv-theme') || 'light' } catch {}</script>
+  <link rel="stylesheet" href="../main.css">
+  <script src="../main.js" defer></script>
+</head>
+<body class="guide">
+  <header><nav class="wrap">
+    <a class="brand" href="../"><img width="30" height="30" src="../icon.png" alt=""><span data-en="Kindle Inbox">纸上收件箱</span></a>
+    <div class="links"><a href="../#share" data-en="← Share">← 一键分享</a><a href="../ios/" aria-current="page">iPhone / iPad</a><a href="../mac/">Mac</a><a href="../android/">Android</a></div>
+    <div class="actions"><button id="language" aria-label="Language">EN</button><button id="theme" aria-label="切换主题"><i></i></button><a class="button small" href="../#install" data-en="Download">下载</a></div>
+  </nav></header>
+  <main>
+    <section class="hero">
+      <div class="wrap">
+        <p class="eyebrow">iPhone / iPad</p>
+        <h1><span data-en="Share to Kindle">在共享菜单中，</span><br><em data-en="from iOS.">发到 Kindle。</em></h1>
+        <p class="lead" data-en="Set up a Shortcut once, then pick Send to Kindle from the share sheet in Photos or Files.">先用「快捷指令」把入口放进共享菜单。以后在「照片」或「文件」里选好内容，点「共享 → 发送到 Kindle」。</p>
+      </div>
+    </section>
+    <div class="wrap instructions">
+      <ol>
+      <li>
+        <h2 data-en="Choose a delivery method">选一条发送路径</h2>
+        <p data-en="Use your own HTTPS relay to queue a file while away. For local delivery, the Shortcut sends it over SSH to a paired Mac or Linux computer on the same network as your Kindle.">已有自己的 HTTPS 中转，可以从外面发，等 Kindle 上线收取。只用局域网的话，让 iPhone、电脑和 Kindle 连在同一网络，通过 SSH 把文件交给已配对的电脑直传。</p>
+      </li>
+      <li>
+        <h2 data-en="Add the Shortcut to the share sheet">把快捷指令放进共享菜单</h2>
+        <p data-en="Create a shortcut called Send to Kindle. Under Details, turn on Show in Share Sheet and accept files or PDFs. Follow the instructions below to set up Get Contents of URL or Run Script over SSH.">在「快捷指令」中新建「发送到 Kindle」，在详细信息中开启「在共享表单中显示」。接收类型选文件或 PDF。按下方教程配置「获取 URL 内容」或「通过 SSH 运行脚本」。</p>
+      </li>
+      <li>
+        <h2 data-en="Send a photo or an article">发一张图，或一篇文章</h2>
+        <p data-en="Send one PDF, JPEG or PNG at a time. For HEIC, add Convert Image and choose JPEG. For Safari, pass the output of Make PDF to the sending action.">每次选择一份 PDF、JPEG 或 PNG。相册里的 HEIC 先用「转换图像」转成 JPEG。分享 Safari 网页时，用「制作 PDF」把网页转成文件，再传给发送操作。</p>
+      </li>
+      </ol>
+      <aside>
+        <img src="../editor.jpg" width="1440" height="1720" alt="Kindle" loading="lazy">
+        <a class="button" href="https://github.com/nitpicker55555/KindleInbox/blob/main/docs/ios.md" data-en="Shortcut instructions">查看快捷指令步骤</a>
+        <a href="https://github.com/nitpicker55555/KindleInbox#quickstart" data-en="Kindle pairing →">阅读器配对步骤 →</a>
+      </aside>
+      <p class="note" data-en="The HTTPS upload limit is 32 MiB per file. The endpoint and computer script have been tested. On-device iPhone and iPad verification is still pending.">HTTPS 单份文件上限为 32 MiB。接口与电脑脚本已测试，iPhone 和 iPad 的共享菜单仍待真机验证。</p>
+    </div>
+  </main>
+  <footer class="wrap"><a href="../" data-en="← Kindle Inbox">← 纸上收件箱</a><a href="../#install" data-en="Downloads">安装与配对</a><a href="https://github.com/nitpicker55555/KindleInbox">GitHub</a></footer>
+</body>
+</html>

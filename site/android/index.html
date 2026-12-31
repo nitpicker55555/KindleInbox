@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Android 一键分享 · 纸上收件箱</title>
+  <meta name="description" content="在手机或平板上安装分享端。第一次配好以后，打开相册、浏览器或文件管理器，就可以直接发给 Kindle。">
+  <link rel="canonical" href="https://puzhen.fun/kindle/android/">
+  <link rel="icon" href="../icon.png">
+  <script>try { document.documentElement.dataset.theme = localStorage.getItem('fv-theme') || 'light' } catch {}</script>
+  <link rel="stylesheet" href="../main.css">
+  <script src="../main.js" defer></script>
+</head>
+<body class="guide">
+  <header><nav class="wrap">
+    <a class="brand" href="../"><img width="30" height="30" src="../icon.png" alt=""><span data-en="Kindle Inbox">纸上收件箱</span></a>
+    <div class="links"><a href="../#share" data-en="← Share">← 一键分享</a><a href="../ios/">iPhone / iPad</a><a href="../mac/">Mac</a><a href="../android/" aria-current="page">Android</a></div>
+    <div class="actions"><button id="language" aria-label="Language">EN</button><button id="theme" aria-label="切换主题"><i></i></button><a class="button small" href="../#install" data-en="Download">下载</a></div>
+  </nav></header>
+  <main>
+    <section class="hero">
+      <div class="wrap">
+        <p class="eyebrow">Android</p>
+        <h1><span data-en="Send to Kindle">在系统分享里，</span><br><em data-en="from Android.">选「发送到 Kindle」。</em></h1>
+        <p class="lead" data-en="Install the share target on a phone or tablet. Once paired, send from your gallery, browser or file manager.">在手机或平板上安装分享端。第一次配好以后，打开相册、浏览器或文件管理器，就可以直接发给 Kindle。</p>
+      </div>
+    </section>
+    <div class="wrap instructions">
+      <ol>
+      <li>
+        <h2 data-en="Prepare both profiles">准备两个配对文件</h2>
+        <p data-en="Run python3 setup.py in the extracted desktop tools on a Mac or Linux computer. From ~/.paper-inbox/, import kindle-inbox.json on the Kindle and copy kindle-share.json to your Android phone or tablet.">在 Mac 或 Linux 电脑解压工具包，运行 python3 setup.py。将 ~/.paper-inbox/ 中的 kindle-inbox.json 导入 Kindle 阅读端，把另一个 kindle-share.json 拷到安卓手机或平板。</p>
+      </li>
+      <li>
+        <h2 data-en="Install Send to Kindle">安装「发送到 Kindle」</h2>
+        <p data-en="Install KindleShare.apk on Android 9 or later. Launch Send to Kindle, choose the pairing file kindle-share.json and tap Save. Leave the relay field blank for local-only delivery.">在 Android 9 或更高版本的设备安装 KindleShare.apk。打开「发送到 Kindle → 选择配对文件」，导入 kindle-share.json。中转地址留空就只在局域网直传，点「保存设置」。</p>
+      </li>
+      <li>
+        <h2 data-en="Share from your favorite apps">在常用应用里试发</h2>
+        <p data-en="Wake your Kindle and join the same Wi-Fi. From the gallery, tap Share → Send to Kindle. Share a browser link or multiple files the same way. Watch delivery progress until your reader confirms receipt or the files enter your relay queue.">保持 Kindle 亮屏，连到同一 Wi-Fi。在相册选一张图，点「分享 → 发送到 Kindle」。也能在浏览器分享链接、在文件管理器多选发送。面板会显示两端进度，直到 Kindle 签收或文件进入中转队列。</p>
+      </li>
+      </ol>
+      <aside>
+        <img src="../settings.png" width="1440" height="1720" alt="Kindle" loading="lazy">
+        <a class="button" href="https://github.com/nitpicker55555/KindleInbox/blob/main/docs/android.md" data-en="Full Android instructions">查看安卓配置说明</a>
+        <a href="https://github.com/nitpicker55555/KindleInbox/releases/latest/download/KindleShare.apk" data-en="Download KindleShare.apk →">下载 KindleShare.apk →</a>
+      </aside>
+      <p class="note" data-en="For public WeChat and Zhihu links, the sender tries to extract the article. Save a page as a PDF first if it requires a login.">分享微信、知乎的公开链接时，分享端会尝试提取正文。遇到需要登录的页面，可以先在浏览器里保存成 PDF。</p>
+    </div>
+  </main>
+  <footer class="wrap"><a href="../" data-en="← Kindle Inbox">← 纸上收件箱</a><a href="../#install" data-en="Downloads">安装与配对</a><a href="https://github.com/nitpicker55555/KindleInbox">GitHub</a></footer>
+</body>
+</html>

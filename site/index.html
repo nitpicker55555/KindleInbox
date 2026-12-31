@@ -4,60 +4,149 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>纸上收件箱 · Kindle Inbox</title>
-  <meta name="description" content="从电脑、安卓和 iOS 快捷指令，把网页、PDF 和图片发到运行 VeraDroid 的 Kindle。支持横向翻页、手写笔迹、文字标注和自托管中转。">
+  <meta name="description" content="从 iOS、Mac 和 Android 一键分享网页、PDF 和图片到运行 VeraDroid 的 Kindle。手写批注、收藏文章，还能把图片裁成锁屏壁纸。">
   <meta property="og:title" content="纸上收件箱 · Kindle Inbox">
   <meta property="og:url" content="https://puzhen.fun/kindle/">
-  <meta property="og:description" content="把网页和 PDF 送到 Kindle，翻页阅读，提笔标注。">
+  <meta property="og:description" content="从手机和电脑一键分享。提笔标注，或把喜欢的照片变成 Kindle 锁屏壁纸。">
   <meta property="og:image" content="https://puzhen.fun/kindle/og.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="icon.png">
   <script>try { document.documentElement.dataset.theme = localStorage.getItem('fv-theme') || 'light' } catch {}</script>
   <link rel="stylesheet" href="main.css">
   <script src="main.js" defer></script>
+  <script src="wallpaper.js" defer></script>
 </head>
 <body id="top">
   <header><nav class="wrap">
     <a class="brand" href="#top"><img width="30" height="30" src="icon.png" alt=""><span data-en="Kindle Inbox">纸上收件箱</span></a>
-    <div class="links"><a href="#read" data-en="Reading">阅读</a><a href="#send" data-en="Delivery">传输</a><a href="#install" data-en="Setup">安装</a><a href="/apps/" data-en="My apps">我的 App</a></div>
+    <div class="links">
+      <a href="#share" data-en="Share">一键分享</a>
+      <a href="#wallpaper" data-en="Wallpaper">锁屏壁纸</a>
+      <a href="#read" data-en="Reading">阅读与标注</a>
+      <a href="#inbox" data-en="Inbox">收件箱</a>
+      <a href="#send" data-en="Delivery">传输</a>
+      <a href="/apps/" data-en="My apps">我的 App</a>
+    </div>
     <div class="actions"><button id="language" aria-label="Language">EN</button><button id="theme" aria-label="切换主题"><i></i></button><a class="button small" href="#install" data-en="Download">下载</a></div>
   </nav></header>
   <main>
     <section class="hero">
-      <div class="wrap">
-        <p class="eyebrow" data-en="An inbox for Kindle running VeraDroid">适用于 VeraDroid 的 Kindle 收件箱</p>
-        <h1><span data-en="Save it for later.">把想读的内容，</span><br><em data-en="Read it on Kindle.">发到 Kindle。</em></h1>
-        <p class="lead" data-en="Share articles, PDFs and photos from your phone or computer. Turn pages, underline a sentence and write in the margins on your e‑ink screen.">从电脑或手机分享网页、PDF 和图片。拿起 Kindle，横向翻页，划出喜欢的句子，在页边写下想法。</p>
-        <div class="cta"><a class="button" href="#install" data-en="Download Kindle Inbox">下载纸上收件箱</a><a class="button outline" href="https://github.com/nitpicker55555/KindleInbox" data-en="View on GitHub">在 GitHub 上查看</a></div>
-        <p class="fine" data-en="Free and open source · Requires VeraDroid on Kindle">免费开源 · Kindle 需已安装 VeraDroid</p>
-        <div class="stage" id="read">
-          <div class="device"><img id="screen" src="reader.png" width="1440" height="1720" alt="阅读页与手写笔迹"></div>
-          <div class="features">
-            <h2 data-en="A page you can write on.">像读纸书一样，<br>边读边写。</h2>
-            <div class="choices" aria-label="界面预览">
-              <button data-image="reader" aria-pressed="true"><strong data-en="Write on the page">提笔就写</strong><span data-en="Change nib width, undo a stroke or erase with the side button on a supported pen.">侧边栏调整笔宽、撤销，支持的手写笔可按住侧键擦除。</span></button>
-              <button data-image="quote" aria-pressed="false"><strong data-en="Keep the original words">摘下原文</strong><span data-en="Press and drag to highlight text. Add a note and find it again by source. Scanned pages support image excerpts.">长按文字，拖动选取原文。写下注释后，可按来源回看。扫描页可以框选截图。</span></button>
-              <button data-image="settings" aria-pressed="false"><strong data-en="Choose where files go">自己选择传输方式</strong><span data-en="Send directly over Wi-Fi or enter the address of a relay you host yourself.">默认在同一 Wi-Fi 下直传。需要离线收件时，填入自己的中转地址。</span></button>
-            </div>
-          </div>
+      <div class="wrap intro">
+        <div class="pitch">
+          <p class="eyebrow">iOS · Mac · Android</p>
+          <h1><span data-en="One tap away">把想读的内容，</span><br><em data-en="from your Kindle.">一键发到 Kindle。</em></h1>
+          <p class="lead" data-en="Send a web page, PDF or photo from your phone or computer. Read and write on e-ink, or turn a favorite image into your lock screen.">从手机或电脑分享网页、PDF 和图片。在墨水屏上翻页、手写、标注，还能把喜欢的照片做成锁屏壁纸。</p>
+          <div class="cta"><a class="button" href="#install" data-en="Download">下载纸上收件箱</a><a class="button outline" href="https://github.com/nitpicker55555/KindleInbox" data-en="View on GitHub">在 GitHub 上查看</a></div>
+          <p class="fine" data-en="Free and open source · Requires VeraDroid on Kindle">免费开源 · Kindle 需已安装 VeraDroid</p>
+        </div>
+        <div class="showcase">
+          <a class="device" href="#wallpaper" aria-label="预览锁屏壁纸" data-label="Preview wallpaper"><img class="cover" src="wave.jpg" width="1280" height="860" alt=""></a>
+          <a class="phone" href="#share">
+            <img class="phone-art" src="wave.jpg" width="1280" height="860" alt="">
+            <span><img src="icon.png" width="28" height="28" alt=""><b data-en="Send to Kindle">发送到 Kindle</b></span>
+          </a>
         </div>
       </div>
     </section>
-    <section id="send" class="wrap delivery">
-      <h2 data-en="From your screen to e-ink.">从手边的屏幕，到墨水屏。</h2>
+
+    <section id="share" class="wrap chapter">
+      <h2><span data-en="From the app you’re in,">看到想读的，</span><em data-en=" straight to Kindle.">随手一发。</em></h2>
+      <p class="lead" data-en="Set up a shortcut or share target once. Your Kindle can open the file automatically when it arrives.">首次配好分享入口，以后选中内容就能发送。Kindle 收到后可以自动打开。</p>
+      <div class="platforms">
+        <a href="ios/">
+          <span class="platform-art ios-art" aria-hidden="true"><span class="share-square"><i></i></span></span>
+          <h3>iPhone / iPad</h3>
+          <p data-en="Add a Shortcut to the share sheet. Send a photo, a PDF or a Safari page as a PDF through your computer or private relay.">在 iOS 共享菜单添加快捷指令，通过同网电脑或自建中转发送照片、PDF，或把 Safari 网页转成 PDF 发送。</p>
+          <strong data-en="Set up Shortcuts →">配置快捷指令 →</strong>
+        </a>
+        <a href="mac/">
+          <span class="platform-art mac-art" aria-hidden="true"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>K</kbd></span>
+          <h3>Mac</h3>
+          <p data-en="Select files in Finder and use a Quick Action. Assign your own shortcut to send them with a single key combination.">在访达选好文件，用快速操作直接发送。也可以绑定自己顺手的组合键，一次发送多份文件。</p>
+          <strong data-en="Create a Quick Action →">添加快速操作 →</strong>
+        </a>
+        <a href="android/">
+          <span class="platform-art android-art" aria-hidden="true"><span class="intent"><img src="icon.png" width="34" height="34" alt=""><b data-en="Send to Kindle">发送到 Kindle</b></span></span>
+          <h3>Android</h3>
+          <p data-en="Share from your browser, gallery or file manager. Read public WeChat and Zhihu articles, and track delivery from your phone.">从浏览器、相册或文件管理器分享，查看收发进度。分享微信、知乎的公开链接时，会尝试提取正文。</p>
+          <strong data-en="Install the share target →">安装分享端 →</strong>
+        </a>
+      </div>
+    </section>
+
+    <section id="wallpaper" class="wallpaper">
+      <div class="wrap stage">
+        <div class="features">
+          <h2><span data-en="Your favorite image,">喜欢的画，</span><br><em data-en="even in sleep mode.">留在锁屏上。</em></h2>
+          <p data-en="Open a picture on Kindle and press and hold it. Drag, pinch to zoom or rotate it, then choose Set as wallpaper. VeraHome shows it the next time your Kindle sleeps.">打开收到的图片，长按画面，单指移动、双指缩放。点「设为锁屏壁纸」，下次休眠时 VeraHome 就会显示这张图。</p>
+          <div class="controls">
+            <h3 data-en="Try the e-ink preview">试试墨水屏效果</h3>
+            <div class="control-row">
+              <button id="fit" data-en="Fit">适应</button><button id="fill" data-en="Fill">铺满</button>
+              <button id="rotate" data-en="Rotate 90° ↻">顺时针 90°</button>
+              <button data-color="white" aria-pressed="true" data-en="White">留白</button><button data-color="black" aria-pressed="false" data-en="Black">留黑</button>
+            </div>
+            <div class="control-row" id="align">
+              <button data-x="0" data-y="0.5" data-en="Left">靠左</button>
+              <button data-x="0.5" data-y="0" data-en="Top">靠上</button>
+              <button data-x="0.5" data-y="0.5" aria-pressed="true" data-en="Center">居中</button>
+              <button data-x="0.5" data-y="1" data-en="Bottom">靠下</button>
+              <button data-x="1" data-y="0.5" data-en="Right">靠右</button>
+            </div>
+            <label class="zoom"><span data-en="Zoom">缩放</span><input type="range" id="zoom" min="35" max="320" value="100"><output for="zoom">100%</output></label>
+          </div>
+          <p class="credit"><a href="editor.jpg" target="_blank" rel="noopener" data-en="View Kindle controls ↗">查看 Kindle 编辑界面 ↗</a><a href="https://www.metmuseum.org/art/collection/search/45434" data-en="Hokusai · The Met, public domain ↗">葛饰北斋《神奈川冲浪里》· The Met ↗</a></p>
+        </div>
+        <div class="device"><div id="canvas" role="img" aria-label="神奈川冲浪里锁屏预览" data-label="The Great Wave lock screen preview"><img src="wave.jpg" alt="" draggable="false"></div></div>
+      </div>
+    </section>
+
+    <section id="read" class="wrap stage gallery">
+      <div class="device"><img id="screen" src="reader.png" width="1440" height="1720" alt="阅读页与手写笔迹" loading="lazy"></div>
+      <div class="features">
+        <h2><span data-en="Read a page.">像读纸书一样，</span><br><em data-en="Make it yours.">边读边写。</em></h2>
+        <p data-en="Swipe left or right through articles and PDFs. The next PDF page loads ahead, and each file remembers your place. Supported e-ink displays clear ghosting on open.">网页和 PDF 都能左右翻页，PDF 会预加载下一页。再打开时接着上次的位置读，支持的墨水屏会全刷一次，清除残影。</p>
+        <div class="choices">
+          <button data-image="reader" aria-pressed="true"><strong data-en="Write in the margins">提笔就写</strong><span data-en="Use the collapsible toolbar for four pen widths and undo. On supported devices, write with low latency and hold the pen button to erase. Ink saves locally, and pages export as PNG.">悬浮侧栏可折叠，支持四档笔宽和撤销。适配机型可低延迟直写，按住笔侧键擦除。笔迹按页保存，可导出带批注的 PNG。</span></button>
+          <button data-image="quote" aria-pressed="false"><strong data-en="Highlight a passage">摘下原文</strong><span data-en="Press and drag to select text in a PDF or article, then type a note. For scanned pages, capture a region instead.">在 PDF 或网页上长按文字、拖动选区，再打字写下注释。扫描页可以框选截图。</span></button>
+          <button data-image="marks" aria-pressed="false"><strong data-en="Revisit every note">按来源回看标注</strong><span data-en="Browse excerpts and notes grouped by website or sender. Tap one to return to its page.">在「标注」里按网站或发送设备回看摘录和注释，点一下跳回原文所在页。</span></button>
+        </div>
+      </div>
+    </section>
+
+    <section id="inbox" class="organize">
+      <div class="wrap stage gallery">
+        <div class="features">
+          <h2><span data-en="Today’s reading,">今天收到的，</span><br><em data-en="all in one place.">打开就能看。</em></h2>
+          <p data-en="Today’s files are expanded by default. Older days fold away. Filter by date, device, file type or website, including WeChat and Zhihu.">当天文件自动展开，过去的按天折叠。按日期、设备、类型或网页来源组合筛选，单找微信、知乎的文章也方便。</p>
+          <div class="choices">
+            <button data-image="inbox" aria-pressed="true"><strong data-en="Tell files apart">同名文件也分得清</strong><span data-en="Duplicate names get suffixes, and devices with the same name get numbers. A pen marks annotated files. Press and hold to select and delete multiple items.">同名文件加后缀，重名设备有编号。带笔迹或标注的文件会显示小笔图标，长按可多选删除。</span></button>
+            <button data-image="favorites" aria-pressed="false"><strong data-en="Keep a reading list">点星收藏</strong><span data-en="Star a file for quick access in Favorites. Tap the star again to remove it from the list.">点文件旁的星标，在「收藏」里集中看。再点一次就能取消。</span></button>
+            <button data-image="settings" aria-pressed="false"><strong data-en="Make it your inbox">自己决定怎么收</strong><span data-en="Choose local delivery or add a relay in Settings. Use the inbox switch to open new arrivals automatically or save them for later.">在设置里选择局域网直传或添加中转。在收件箱底部打开或关闭「自动打开新收到的文档」。</span></button>
+          </div>
+        </div>
+        <div class="device"><img src="inbox.png" width="1440" height="1720" alt="按日期分组的收件箱" loading="lazy"></div>
+      </div>
+    </section>
+
+    <section id="send" class="wrap chapter">
+      <h2><span data-en="Send now,">现在发送，</span><em data-en=" read when you’re ready.">醒来就读。</em></h2>
+      <p class="lead" data-en="Mac and Android try direct delivery first. On iOS, choose a local computer or your HTTPS relay when you create the Shortcut.">Mac 和 Android 优先尝试直传。iOS 可以在创建快捷指令时选择同网电脑或自建中转。</p>
       <div class="routes">
-        <article><h3 data-en="On the same network">同一局域网</h3><p data-en="Keep the reader awake. The sender finds the paired Kindle and transfers the file over TLS. Leave the relay address empty for local delivery only.">保持阅读器亮屏，发送端会寻找配对的 Kindle，通过 TLS 直传。中转地址留空时，文件只在局域网内投递。</p><a href="https://github.com/nitpicker55555/KindleInbox#quickstart" data-en="Pair your devices →">查看配对步骤 →</a></article>
-        <article><h3 data-en="Away from home">跨网络或设备休眠</h3><p data-en="Run a private HTTPS queue. When direct delivery fails, your server holds the file until Kindle comes online and acknowledges it, then removes the stored copy.">可选部署自己的 HTTPS 队列。直传失败时，服务器暂存文件，等 Kindle 上线、下载并签收后删除文件正文。</p><a href="https://github.com/nitpicker55555/KindleInbox/blob/main/docs/relay.md" data-en="Set up a relay →">自建中转指南 →</a></article>
+        <article><h3 data-en="On the same network">同一局域网</h3><p data-en="Pair once and keep the Kindle awake. The sender discovers it and delivers files over TLS. Leave the relay address blank for local delivery only.">阅读器亮屏时，发送端自动发现已配对的 Kindle，通过 TLS 直传。中转地址留空就只走局域网。</p><a href="https://github.com/nitpicker55555/KindleInbox#quickstart" data-en="Pair your devices →">查看配对步骤 →</a></article>
+        <article><h3 data-en="While Kindle sleeps">跨网络或设备休眠</h3><p data-en="Your own HTTPS relay can hold files until Kindle wakes up. After the reader confirms receipt, the relay removes the stored file.">可选配置自建 HTTPS 中转，直传失败后暂存文件。Kindle 唤醒联网后自动同步，签收后服务器删除文件正文。</p><a href="https://github.com/nitpicker55555/KindleInbox/blob/main/docs/relay.md" data-en="Set up a relay →">自建中转指南 →</a></article>
+        <article><h3 data-en="From a terminal or agent">交给 Agent</h3><p data-en="Use the included skill or command line on Mac or Linux to send a link or a batch of files. Track progress and check receipts by job ID.">在 Mac 或 Linux 上用随附的 Skill 让 Agent 推送文件、网页，也可以命令行批量发送、查看进度和查询签收状态。</p><a href="https://github.com/nitpicker55555/KindleInbox/blob/main/kindle-push/SKILL.md" data-en="View the skill →">查看 Skill →</a></article>
       </div>
     </section>
     <section class="download" id="install"><div class="wrap">
       <h2 data-en="Start with your devices.">安装与配对</h2>
-      <p class="lead" data-en="Start with the desktop tools. Run python3 setup.py once and import the generated profiles on your reader and Android sender.">先下载电脑工具包，解压后运行 python3 setup.py，再把生成的配对文件分别导入阅读器和安卓发送端。</p>
+      <p class="lead" data-en="Start with the desktop tools. Run python3 setup.py once and import the generated profiles on your reader and Android sender.">先解压电脑工具包，运行 python3 setup.py。阅读器导入 kindle-inbox.json，安卓分享端导入 kindle-share.json。</p>
       <div class="downloads">
         <article><h3 data-en="Computer tools">电脑工具包</h3><p data-en="macOS or Linux · Python 3.9+ · OpenSSL">macOS 或 Linux · Python 3.9+ · OpenSSL</p><a class="button" href="https://github.com/nitpicker55555/KindleInbox/releases/latest/download/KindleInbox-tools.zip" data-en="Download ZIP">下载 ZIP</a></article>
         <article><h3 data-en="Kindle reader">Kindle 阅读端</h3><p data-en="VeraDroid · Android 7+ · Chinese UI">VeraDroid · Android 7 及以上</p><a class="button" href="https://github.com/nitpicker55555/KindleInbox/releases/latest/download/KindleInbox.apk" data-en="Download reader APK">下载收件箱 APK</a></article>
         <article><h3 data-en="Android sender">安卓分享端</h3><p data-en="Android 9+ · System share sheet">Android 9 及以上 · 系统分享菜单</p><a class="button" href="https://github.com/nitpicker55555/KindleInbox/releases/latest/download/KindleShare.apk" data-en="Download sender APK">下载分享端 APK</a></article>
       </div>
-      <div class="more"><a href="https://github.com/nitpicker55555/KindleInbox/blob/main/docs/android.md" data-en="Android setup →">安卓配置说明 →</a><a href="https://github.com/nitpicker55555/KindleInbox/blob/main/docs/ios.md" data-en="iPhone and iPad Shortcuts →">iPhone 与 iPad 快捷指令 →</a><a href="https://github.com/nitpicker55555/KindleInbox/releases/latest" data-en="Release notes and checksums →">版本说明与校验值 →</a></div>
+      <div class="more"><a href="mac/" data-en="Mac Quick Action →">Mac 快速操作 →</a><a href="android/" data-en="Android setup →">安卓配置说明 →</a><a href="ios/" data-en="iPhone and iPad Shortcuts →">iPhone 与 iPad 快捷指令 →</a><a href="https://github.com/nitpicker55555/KindleInbox/releases/latest" data-en="Release notes and checksums →">版本说明与校验值 →</a></div>
     </div></section>
   </main>
   <footer class="wrap"><a href="/">puzhen.fun</a><a href="/apps/" data-en="My apps">我的 App</a><a href="/fleetview/">FleetView</a><a href="https://github.com/nitpicker55555/KindleInbox">GitHub</a></footer>
