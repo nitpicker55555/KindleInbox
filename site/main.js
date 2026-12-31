@@ -41,13 +41,40 @@ for (const gallery of galleries) {
   for (const choice of choices) {
     choice.onclick = () => {
       for (const option of choices) option.setAttribute('aria-pressed', String(option === choice));
-      preview.src = choice.dataset.image + '.png';
+      preview.src = choice.dataset.image;
       preview.alt = choice.querySelector('strong').textContent;
       if (matchMedia('(max-width:810px)').matches && preview.getBoundingClientRect().top < 0) {
         preview.parentElement.scrollIntoView({ block: 'start' });
       }
     };
   }
+}
+
+const viewer = document.getElementById('preview');
+if (viewer && typeof viewer.showModal === 'function') {
+  const shots = Array.from(document.querySelectorAll('.screens a'));
+  let index = 0;
+  function openShot(position) {
+    index = (position + shots.length) % shots.length;
+    viewer.querySelector('img').src = shots[index].href;
+    viewer.querySelector('strong').textContent = shots[index].textContent.trim();
+  }
+  for (const link of document.querySelectorAll('[data-preview]')) {
+    link.onclick = event => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+      event.preventDefault();
+      openShot(shots.findIndex(shot => shot.dataset.preview === link.dataset.preview));
+      viewer.showModal();
+    };
+  }
+  document.getElementById('close').onclick = () => viewer.close();
+  document.getElementById('back').onclick = () => openShot(index - 1);
+  document.getElementById('forward').onclick = () => openShot(index + 1);
+  viewer.onclick = event => { if (event.target === viewer) viewer.close(); };
+  viewer.onkeydown = event => {
+    if (event.key === 'ArrowRight') openShot(index + 1);
+    if (event.key === 'ArrowLeft') openShot(index - 1);
+  };
 }
 
 for (const button of document.querySelectorAll('[data-copy]')) {

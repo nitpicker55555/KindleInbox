@@ -19,14 +19,15 @@ header { position:sticky; top:0; z-index:2; background:var(--paper); border-bott
 nav, .brand, .actions, .links, .cta, .button, footer, .more { display:flex; align-items:center }
 nav { min-height:55px; justify-content:space-between; font-size:14px; font-weight:500 }
 .brand { gap:9px; font-size:18px; font-weight:700 }
-.links { gap:clamp(14px,2.25vw,32px); color:var(--secondary) }
+.links { gap:clamp(13px,1.9vw,28px); color:var(--secondary) }
 .actions { gap:8px }
 .actions button { display:grid; place-items:center; width:36px; height:36px; border-radius:50%; font-weight:600 }
 .actions button:hover { background:var(--violet) }
 #theme i { display:block; width:15px; height:15px; border-radius:50%; box-shadow:-4px 3px 0 var(--text); transform:translate(2px,-2px) }
 [data-theme=dark] #theme i { background:var(--text); box-shadow:none; transform:none }
 
-/* The phone and the lock screen use the same print at two different crops. */
+img { max-width:100% }
+#canvas img { max-width:none }
 h1,h2,h3,p { margin:0 }
 h1,h2 { letter-spacing:-.045em; line-height:1.17; text-wrap:balance }
 h1 { font-size:clamp(42px,5.35vw,73px); font-weight:750 }
@@ -35,7 +36,7 @@ h3 { font-size:23px; line-height:1.3; letter-spacing:-.02em }
 em { font-style:normal; color:transparent; background:linear-gradient(105deg,#7955bd 8%,#c74182 53%,#dd6418 96%); background-clip:text; -webkit-background-clip:text }
 [data-theme=dark] em { background-image:linear-gradient(105deg,#c4a3ff,#ff96c4,#ffad67) }
 .hero { background:radial-gradient(ellipse 39% 47% at 26% 65%,var(--violet),transparent),radial-gradient(ellipse 38% 68% at 76% 78%,var(--peach),transparent),radial-gradient(ellipse 38% 64% at 83% 27%,var(--pink),transparent) }
-.intro { display:flex; align-items:center; justify-content:space-between; padding:clamp(75px,9vw,135px) 0 }
+.intro { display:flex; align-items:center; justify-content:space-between; padding:clamp(64px,7vw,100px) 0 }
 .pitch { width:54% }
 .eyebrow { font-size:19px; color:var(--accent); font-weight:650; margin:0 0 20px }
 .lead { margin:24px auto 0; max-width:660px; color:var(--secondary); font-size:clamp(17px,1.5vw,20px); text-wrap:pretty }
@@ -46,19 +47,17 @@ em { font-style:normal; color:transparent; background:linear-gradient(105deg,#79
 .button.outline { color:var(--accent); background:transparent }
 .button.small { font-size:14px; min-height:36px; padding:0 18px }
 .fine { font-size:13px; color:var(--secondary); margin:16px 0 0 }
+.fine a,.prerequisite a { color:var(--accent); font-weight:600 }
+.prerequisite { background:var(--card); border-radius:22px; max-width:730px; margin:32px auto; padding:26px }
+.prerequisite p { color:var(--secondary); margin:14px auto 20px; max-width:600px }
+.prerequisite .button { display:inline-flex; margin:4px 16px 4px 0 }
+.prerequisite a { font-size:15px; white-space:nowrap }
 .stage .scribe { width:45% }
-.showcase { width:45%; position:relative; padding:1% 1.5% 3% 3% }
-.showcase .scribe { width:100%; transform:rotate(5deg); transition:transform .3s }
-.showcase .scribe:hover { transform:rotate(3deg) }
-.showcase .cover { object-fit:cover; object-position:32% center; filter:grayscale(1) }
-.phone { position:absolute; overflow:hidden; isolation:isolate; left:-2%; bottom:0; width:38%; aspect-ratio:1/1.94; display:flex; flex-direction:column; align-items:center; justify-content:center; border:clamp(5px,.55vw,8px) solid #202023; border-radius:15% / 8%; background:#fffaf5; color:#272127; transform:rotate(-7deg); box-shadow:0 24px 40px -16px #36264283,inset 0 0 0 2px #0001; transition:transform .3s }
-.phone::before,.phone::after { content:""; z-index:1; background:#202023; position:absolute; height:4%; top:3%; width:31%; border-radius:20px }
-.phone::after { width:32%; top:auto; bottom:2%; height:1% }
-.phone-art { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:28% center }
-.phone span,.intent { display:flex; align-items:center; justify-content:center; gap:6px; font-size:clamp(10px,1vw,14px); font-weight:600; color:#272127; background:white; box-shadow:0 3px 16px #28174114; border-radius:10px; white-space:nowrap }
-.phone span { position:absolute; width:90%; bottom:8%; padding:7% 1%; background:#fffffff5; box-shadow:0 3px 14px #20172259 }
-.phone span img { width:19%; height:auto }
-.phone:hover { text-decoration:none; transform:rotate(-4deg) translateY(-5px) }
+.showcase { width:45%; padding:0 1.5% 0 3% }
+.showcase .scribe { width:100%; transition:transform .3s }
+.showcase .scribe:hover { transform:translateY(-4px) }
+[data-preview] { cursor:zoom-in }
+.intent { display:flex; align-items:center; justify-content:center; gap:6px; font-size:clamp(10px,1vw,14px); font-weight:600; color:#272127; background:white; box-shadow:0 3px 16px #28174114; border-radius:10px; white-space:nowrap }
 
 /* Platform links and transport options */
 .chapter,.download { text-align:center; padding:clamp(82px,8vw,120px) 0 }
@@ -141,25 +140,29 @@ footer a:first-child { margin-right:auto }
   .button { font-size:14px; padding:0 18px; min-height:44px }
   .controls { padding:16px }
   .control-row button { padding:9px 6px; font-size:14px }
-  .phone span { gap:3px }
+
 }
 @media (max-width:810px) {
   :root { scroll-padding-top:104px }
   nav { flex-wrap:wrap; padding:9px 0 0 }
-  .links { order:3; flex:0 0 100%; width:0; max-width:100%; overflow:auto; white-space:nowrap; scrollbar-width:none; justify-content:space-between; gap:20px; font-size:13px; padding:11px 0 9px }
+  .links { order:3; flex:0 0 100%; width:0; max-width:100%; overflow:auto; white-space:nowrap; scrollbar-width:none; justify-content:space-between; gap:10px; font-size:13px; padding:11px 0 9px }
   .links a[href="/apps/"] { display:none }
-  .links { gap:10px }
+
   .brand { font-size:16px; gap:6px }
   .actions { gap:1px }
   .button.small { padding:0 12px }
   .intro,.stage { flex-direction:column; padding:60px 0; text-align:center; gap:44px }
   .pitch,.features { width:min(100%,530px) }
+  .intro { padding:32px 0 48px; gap:26px }
+  .intro h1 { font-size:min(10vw,49px) }
+  .intro .lead { margin-top:16px }
+  .intro .cta { margin-top:20px }
   .pitch .lead { margin-inline:auto }
   .eyebrow { margin-bottom:14px; font-size:16px }
   .cta { justify-content:center; gap:9px; margin-top:26px }
   h1 { font-size:min(10vw,60px) }
-  .showcase { width:min(84%,390px); padding:0 1% 4% 8% }
-  .phone span { font-size:clamp(10px,2.6vw,12px) }
+  .showcase { width:min(89%,370px); padding:0; margin-left:4% }
+
   .features { text-align:left }
   .features h2 { text-align:center }
   .stage .scribe { order:2; width:min(90%,410px) }
@@ -168,7 +171,7 @@ footer a:first-child { margin-right:auto }
   .choices { margin:20px 0 0 }
   .choices button { padding:14px 16px }
   .routes,.downloads,.platforms { grid-template-columns:1fr; margin:30px auto 0; max-width:530px; gap:18px }
-  .chapter,.download { padding:64px 0 }
+  .chapter,.download { padding:56px 0 }
   .chapter h2 em { display:block }
   .platform-art { height:125px; margin-bottom:20px }
   .platforms a,article { padding:24px }
@@ -190,15 +193,16 @@ footer a:first-child { margin-right:auto }
   .instructions .note { margin-left:0 }
 }
 @media (max-width:410px) {
-  .intro { padding:46px 0 }
+  .prerequisite { padding:18px 12px }
+  .prerequisite .button { margin:0 auto 10px }
+  .prerequisite a { font-size:14px }
   .cta .button { font-size:13px; padding:0 12px }
   .control-row button { font-size:13px; padding:9px 5px }
-  .phone { width:42% }
-  .phone span { font-size:9px }
-  .links { font-size:12px; gap:6px }
+
+  .links { font-size:clamp(11px,3.1vw,12px); gap:5px }
   h2 { font-size:32px }
 }
 @media (prefers-reduced-motion:reduce) {
   :root { scroll-behavior:auto }
-  .button,.platform-art>*,.showcase .scribe,.phone { transition:none }
+  .button,.platform-art>*,.showcase .scribe { transition:none }
 }

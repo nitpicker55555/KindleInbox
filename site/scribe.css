@@ -20,10 +20,10 @@
 }
 .scribe::after {
   inset:0;
-  background:url("scribe.webp") center / 100% 100% no-repeat;
+  background:url("scribe.webp?v=f9593ad700") center / 100% 100% no-repeat;
   filter:drop-shadow(1px 3px 3px #21172538);
 }
-.scribe > img,.scribe > #canvas {
+.scribe > img,.scribe > canvas,.scribe > #canvas,.scribe > #demo-screen {
   position:absolute;
   /* One pixel under the rim on each side prevents seams at fractional sizes. */
   left:4.972%;
