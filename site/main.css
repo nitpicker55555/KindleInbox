@@ -46,18 +46,17 @@ em { font-style:normal; color:transparent; background:linear-gradient(105deg,#79
 .button.outline { color:var(--accent); background:transparent }
 .button.small { font-size:14px; min-height:36px; padding:0 18px }
 .fine { font-size:13px; color:var(--secondary); margin:16px 0 0 }
-.device { position:relative; padding:2.1% 2.1% 3.3%; width:43%; flex-shrink:0; border-radius:6% / 4.5%; background:linear-gradient(145deg,#46454a,#151619 52%,#2c2c2d); box-shadow:inset 0 0 0 2px #565459, inset 0 0 0 5px #242328, 0 38px 74px -23px #33234270,0 10px 24px #31224021 }
-.device img { width:100%; height:auto; display:block; border-radius:4px }
-.showcase { width:44%; position:relative; padding:1% 1.5% 3% 4% }
-.showcase .device { display:block; width:100%; padding:5.5% 5.5% 8%; transform:rotate(5deg); transition:transform .3s }
-.showcase .device:hover { transform:rotate(3deg) }
-.showcase .cover { aspect-ratio:3/4; object-fit:cover; object-position:32% center; filter:grayscale(1) }
-.phone { position:absolute; left:-2%; bottom:0; width:38%; aspect-ratio:1/1.94; display:flex; flex-direction:column; align-items:center; justify-content:center; border:clamp(5px,.55vw,8px) solid #202023; border-radius:15% / 8%; background:#fffaf5; color:#272127; transform:rotate(-7deg); box-shadow:0 24px 40px -16px #36264283,inset 0 0 0 2px #0001; transition:transform .3s }
-.phone::before,.phone::after { content:""; background:#202023; position:absolute; height:4%; top:3%; width:31%; border-radius:20px }
+.stage .scribe { width:45% }
+.showcase { width:45%; position:relative; padding:1% 1.5% 3% 3% }
+.showcase .scribe { width:100%; transform:rotate(5deg); transition:transform .3s }
+.showcase .scribe:hover { transform:rotate(3deg) }
+.showcase .cover { object-fit:cover; object-position:32% center; filter:grayscale(1) }
+.phone { position:absolute; overflow:hidden; isolation:isolate; left:-2%; bottom:0; width:38%; aspect-ratio:1/1.94; display:flex; flex-direction:column; align-items:center; justify-content:center; border:clamp(5px,.55vw,8px) solid #202023; border-radius:15% / 8%; background:#fffaf5; color:#272127; transform:rotate(-7deg); box-shadow:0 24px 40px -16px #36264283,inset 0 0 0 2px #0001; transition:transform .3s }
+.phone::before,.phone::after { content:""; z-index:1; background:#202023; position:absolute; height:4%; top:3%; width:31%; border-radius:20px }
 .phone::after { width:32%; top:auto; bottom:2%; height:1% }
-.phone-art { width:100%; height:51%; object-fit:cover; object-position:37% center }
+.phone-art { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:28% center }
 .phone span,.intent { display:flex; align-items:center; justify-content:center; gap:6px; font-size:clamp(10px,1vw,14px); font-weight:600; color:#272127; background:white; box-shadow:0 3px 16px #28174114; border-radius:10px; white-space:nowrap }
-.phone span { width:90%; margin-top:13%; padding:7% 1% }
+.phone span { position:absolute; width:90%; bottom:8%; padding:7% 1%; background:#fffffff5; box-shadow:0 3px 14px #20172259 }
 .phone span img { width:19%; height:auto }
 .phone:hover { text-decoration:none; transform:rotate(-4deg) translateY(-5px) }
 
@@ -102,9 +101,9 @@ footer a:first-child { margin-right:auto }
 
 /* Interactive wallpaper preview */
 .wallpaper { background:radial-gradient(ellipse 48% 74% at 77% 40%,var(--peach),transparent),linear-gradient(125deg,var(--wash),var(--pink)) }
-#canvas { position:relative; background:white; overflow:hidden; aspect-ratio:3/4; touch-action:none; cursor:grab; user-select:none; border-radius:4px }
+#canvas { overflow:hidden; touch-action:none; cursor:grab; user-select:none; border-radius:4px }
 #canvas:active { cursor:grabbing }
-#canvas img { position:absolute; top:50%; left:50%; width:100%; transform:translate(-50%,-50%); filter:grayscale(1); pointer-events:none; border-radius:0 }
+#canvas img { position:absolute; top:50%; left:50%; width:199%; transform:translate(-50%,-50%); filter:grayscale(1); pointer-events:none; border-radius:0 }
 .controls { margin:30px 0 0; padding:24px; border-radius:24px; background:var(--card) }
 .controls h3 { font-size:19px; margin-bottom:17px }
 .control-row { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px }
@@ -128,7 +127,7 @@ footer a:first-child { margin-right:auto }
 .instructions h2 { font-size:25px; line-height:1.4; margin:0 0 10px; color:var(--text); letter-spacing:-.025em }
 .instructions p { overflow-wrap:anywhere; line-height:1.8 }
 .instructions aside { background:var(--wash); padding:26px; border-radius:24px; display:grid; justify-items:center; align-self:start; gap:20px; font-size:15px; color:var(--accent); font-weight:600; grid-row:1/3; grid-column:2 }
-.instructions aside img { width:100%; height:auto; border:10px solid #292829; border-radius:16px }
+.instructions aside .scribe { width:100% }
 .instructions .note { margin-left:52px; font-size:15px; padding:17px 20px; background:var(--wash); border-radius:16px }
 .snippet { position:relative; margin-top:18px }
 .snippet button { color:var(--accent); position:absolute; right:14px; top:10px; font-size:14px; font-weight:600 }
@@ -163,8 +162,8 @@ footer a:first-child { margin-right:auto }
   .phone span { font-size:clamp(10px,2.6vw,12px) }
   .features { text-align:left }
   .features h2 { text-align:center }
-  .device { order:2; width:min(86%,395px); padding:4.3% 4.3% 6% }
-  .gallery .device { order:0 }
+  .stage .scribe { order:2; width:min(90%,410px) }
+  .gallery .scribe { order:0 }
   .gallery .features { order:1 }
   .choices { margin:20px 0 0 }
   .choices button { padding:14px 16px }
@@ -179,12 +178,12 @@ footer a:first-child { margin-right:auto }
   .wallpaper .stage { gap:18px; max-width:530px }
   .wallpaper .features { display:contents }
   .wallpaper .features>p { margin:0; text-align:left }
-  .wallpaper .device { order:0; width:min(62%,280px); padding:3.4% 3.4% 5% }
+  .wallpaper .scribe { order:0; width:min(66%,295px) }
   .controls,.features .credit { order:1; width:100%; margin-top:0 }
   .instructions { grid-template-columns:minmax(0,1fr); padding:45px 0; max-width:565px; gap:25px }
   .guide h1 { font-size:min(8.1vw,48px) }
   .instructions aside { grid-row:auto; grid-column:auto; justify-self:center; width:100% }
-  .instructions aside img { max-width:230px }
+  .instructions aside .scribe { max-width:230px }
   .instructions li { padding-left:40px }
   .instructions li::before { width:28px; height:28px; font-size:15px }
   .instructions h2 { font-size:21px }
@@ -201,5 +200,5 @@ footer a:first-child { margin-right:auto }
 }
 @media (prefers-reduced-motion:reduce) {
   :root { scroll-behavior:auto }
-  .button,.platform-art>*,.showcase .device,.phone { transition:none }
+  .button,.platform-art>*,.showcase .scribe,.phone { transition:none }
 }

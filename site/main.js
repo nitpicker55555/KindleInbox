@@ -21,7 +21,7 @@ function translate(lang) {
     item.setAttribute('aria-label', en ? item.dataset.label : item.dataset.zhLabel);
   }
   for (const gallery of galleries) {
-    gallery.querySelector('.device img').alt = gallery.querySelector('[aria-pressed=true] strong').textContent;
+    gallery.querySelector('.scribe img').alt = gallery.querySelector('[aria-pressed=true] strong').textContent;
   }
 }
 translate(preferred);
@@ -36,7 +36,7 @@ theme.onclick = () => {
 };
 
 for (const gallery of galleries) {
-  const preview = gallery.querySelector('.device img');
+  const preview = gallery.querySelector('.scribe img');
   const choices = gallery.querySelectorAll('[data-image]');
   for (const choice of choices) {
     choice.onclick = () => {

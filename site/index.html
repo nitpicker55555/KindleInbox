@@ -12,6 +12,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="icon.png">
   <script>try { document.documentElement.dataset.theme = localStorage.getItem('fv-theme') || 'light' } catch {}</script>
+  <link rel="stylesheet" href="scribe.css">
   <link rel="stylesheet" href="main.css">
   <script src="main.js" defer></script>
   <script src="wallpaper.js" defer></script>
@@ -40,7 +41,7 @@
           <p class="fine" data-en="Free and open source · Requires VeraDroid on Kindle">免费开源 · Kindle 需已安装 VeraDroid</p>
         </div>
         <div class="showcase">
-          <a class="device" href="#wallpaper" aria-label="预览锁屏壁纸" data-label="Preview wallpaper"><img class="cover" src="wave.jpg" width="1280" height="860" alt=""></a>
+          <a class="scribe" href="#wallpaper" aria-label="预览 Kindle Scribe 锁屏壁纸" data-label="Preview a Kindle Scribe wallpaper"><img class="cover" src="wave.jpg" width="1280" height="860" alt=""></a>
           <a class="phone" href="#share">
             <img class="phone-art" src="wave.jpg" width="1280" height="860" alt="">
             <span><img src="icon.png" width="28" height="28" alt=""><b data-en="Send to Kindle">发送到 Kindle</b></span>
@@ -93,16 +94,16 @@
               <button data-x="0.5" data-y="1" data-en="Bottom">靠下</button>
               <button data-x="1" data-y="0.5" data-en="Right">靠右</button>
             </div>
-            <label class="zoom"><span data-en="Zoom">缩放</span><input type="range" id="zoom" min="35" max="320" value="100"><output for="zoom">100%</output></label>
+            <label class="zoom"><span data-en="Zoom">缩放</span><input type="range" id="zoom" min="35" max="320" value="199"><output for="zoom">199%</output></label>
           </div>
           <p class="credit"><a href="editor.jpg" target="_blank" rel="noopener" data-en="View Kindle controls ↗">查看 Kindle 编辑界面 ↗</a><a href="https://www.metmuseum.org/art/collection/search/45434" data-en="Hokusai · The Met, public domain ↗">葛饰北斋《神奈川冲浪里》· The Met ↗</a></p>
         </div>
-        <div class="device"><div id="canvas" role="img" aria-label="神奈川冲浪里锁屏预览" data-label="The Great Wave lock screen preview"><img src="wave.jpg" alt="" draggable="false"></div></div>
+        <div class="scribe"><div id="canvas" role="img" aria-label="神奈川冲浪里锁屏预览" data-label="The Great Wave lock screen preview"><img src="wave.jpg" alt="" draggable="false"></div></div>
       </div>
     </section>
 
     <section id="read" class="wrap stage gallery">
-      <div class="device"><img id="screen" src="reader.png" width="1440" height="1720" alt="阅读页与手写笔迹" loading="lazy"></div>
+      <div class="scribe"><img id="screen" src="reader.png" width="1440" height="1920" alt="阅读页与手写笔迹" loading="lazy"></div>
       <div class="features">
         <h2><span data-en="Read a page.">像读纸书一样，</span><br><em data-en="Make it yours.">边读边写。</em></h2>
         <p data-en="Swipe left or right through articles and PDFs. The next PDF page loads ahead, and each file remembers your place. Supported e-ink displays clear ghosting on open.">网页和 PDF 都能左右翻页，PDF 会预加载下一页。再打开时接着上次的位置读，支持的墨水屏会全刷一次，清除残影。</p>
@@ -125,7 +126,7 @@
             <button data-image="settings" aria-pressed="false"><strong data-en="Make it your inbox">自己决定怎么收</strong><span data-en="Choose local delivery or add a relay in Settings. Use the inbox switch to open new arrivals automatically or save them for later.">在设置里选择局域网直传或添加中转。在收件箱底部打开或关闭「自动打开新收到的文档」。</span></button>
           </div>
         </div>
-        <div class="device"><img src="inbox.png" width="1440" height="1720" alt="按日期分组的收件箱" loading="lazy"></div>
+        <div class="scribe"><img src="inbox.png" width="1440" height="1920" alt="按日期分组的收件箱" loading="lazy"></div>
       </div>
     </section>
 

@@ -1,0 +1,35 @@
+/* The 1428 × 1744 frame has a 1200 × 1600 screen starting at (72, 72).
+   Reserve the pen in the layout and let touches reach the artwork through the bezel. */
+.scribe {
+  position:relative;
+  display:block;
+  aspect-ratio:1428 / 1744;
+  flex:none;
+  isolation:isolate;
+}
+.scribe::before,.scribe::after {
+  content:"";
+  position:absolute;
+  pointer-events:none;
+}
+.scribe::before {
+  inset:0 5.88% 0 0;
+  border-radius:3.57% / 2.75%;
+  background:white;
+  box-shadow:0 36px 68px -26px #30233b78,0 10px 22px #25192a28;
+}
+.scribe::after {
+  inset:0;
+  background:url("scribe.webp") center / 100% 100% no-repeat;
+  filter:drop-shadow(1px 3px 3px #21172538);
+}
+.scribe > img,.scribe > #canvas {
+  position:absolute;
+  /* One pixel under the rim on each side prevents seams at fractional sizes. */
+  left:4.972%;
+  top:4.071%;
+  width:84.174%;
+  height:91.858%;
+  object-fit:cover;
+  background:white;
+}

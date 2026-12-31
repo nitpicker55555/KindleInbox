@@ -14,8 +14,9 @@ let centerY = 0.5;
 function dimensions() {
   const ratio = art.naturalWidth / art.naturalHeight;
   const turned = rotation % 180 !== 0;
-  const aspect = (turned ? 1 / ratio : ratio) / (frame.clientWidth / frame.clientHeight);
-  return { turned, width: Math.min(1, aspect), height: Math.min(1, 1 / aspect) };
+  const bounds = frame.getBoundingClientRect();
+  const aspect = (turned ? 1 / ratio : ratio) / (bounds.width / bounds.height);
+  return { bounds, turned, width: Math.min(1, aspect), height: Math.min(1, 1 / aspect) };
 }
 
 function clampCenter(center, size) {
@@ -38,7 +39,8 @@ function draw() {
   for (const button of anchors) button.setAttribute('aria-pressed', String(button === anchor));
   art.style.left = centerX * 100 + '%';
   art.style.top = centerY * 100 + '%';
-  art.style.width = (fit.turned ? height * frame.clientHeight : width * frame.clientWidth) + 'px';
+  const pixels = fit.turned ? height * fit.bounds.height : width * fit.bounds.width;
+  art.style.width = pixels + 'px';
   art.style.transform = 'translate(-50%, -50%) rotate(' + rotation + 'deg)';
   percent.value = zoom.value + '%';
 }
@@ -63,6 +65,8 @@ for (const button of anchors) {
 for (const button of colors) {
   button.onclick = () => {
     frame.style.backgroundColor = button.dataset.color;
+    const fit = dimensions();
+    if (zoom.value * Math.min(fit.width, fit.height) >= 100) resizeArt(false);
     for (const item of colors) item.setAttribute('aria-pressed', String(item === button));
   };
 }
