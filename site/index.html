@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>纸上收件箱 · Kindle Inbox</title>
+  <meta name="description" content="从电脑、安卓和 iOS 快捷指令，把网页、PDF 和图片发到运行 VeraDroid 的 Kindle。支持横向翻页、手写笔迹、文字标注和自托管中转。">
+  <meta property="og:title" content="纸上收件箱 · Kindle Inbox">
+  <meta property="og:url" content="https://puzhen.fun/kindle/">
+  <meta property="og:description" content="把网页和 PDF 送到 Kindle，翻页阅读，提笔标注。">
+  <meta property="og:image" content="https://puzhen.fun/kindle/og.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="icon.png">
+  <script>try { document.documentElement.dataset.theme = localStorage.getItem('fv-theme') || 'light' } catch {}</script>
+  <link rel="stylesheet" href="main.css">
+  <script src="main.js" defer></script>
+</head>
+<body id="top">
+  <header><nav class="wrap">
+    <a class="brand" href="#top"><img width="30" height="30" src="icon.png" alt=""><span data-en="Kindle Inbox">纸上收件箱</span></a>
+    <div class="links"><a href="#read" data-en="Reading">阅读</a><a href="#send" data-en="Delivery">传输</a><a href="#install" data-en="Setup">安装</a><a href="/apps/" data-en="My apps">我的 App</a></div>
+    <div class="actions"><button id="language" aria-label="Language">EN</button><button id="theme" aria-label="切换主题"><i></i></button><a class="button small" href="#install" data-en="Download">下载</a></div>
+  </nav></header>
+  <main>
+    <section class="hero">
+      <div class="wrap">
+        <p class="eyebrow" data-en="An inbox for Kindle running VeraDroid">适用于 VeraDroid 的 Kindle 收件箱</p>
+        <h1><span data-en="Save it for later.">把想读的内容，</span><br><em data-en="Read it on Kindle.">发到 Kindle。</em></h1>
+        <p class="lead" data-en="Share articles, PDFs and photos from your phone or computer. Turn pages, underline a sentence and write in the margins on your e‑ink screen.">从电脑或手机分享网页、PDF 和图片。拿起 Kindle，横向翻页，划出喜欢的句子，在页边写下想法。</p>
+        <div class="cta"><a class="button" href="#install" data-en="Download Kindle Inbox">下载纸上收件箱</a><a class="button outline" href="https://github.com/nitpicker55555/KindleInbox" data-en="View on GitHub">在 GitHub 上查看</a></div>
+        <p class="fine" data-en="Free and open source · Requires VeraDroid on Kindle">免费开源 · Kindle 需已安装 VeraDroid</p>
+        <div class="stage" id="read">
+          <div class="device"><img id="screen" src="reader.png" width="1440" height="1720" alt="阅读页与手写笔迹"></div>
+          <div class="features">
+            <h2 data-en="A page you can write on.">像读纸书一样，<br>边读边写。</h2>
+            <div class="choices" aria-label="界面预览">
+              <button data-image="reader" aria-pressed="true"><strong data-en="Write on the page">提笔就写</strong><span data-en="Change nib width, undo a stroke or erase with the side button on a supported pen.">侧边栏调整笔宽、撤销，支持的手写笔可按住侧键擦除。</span></button>
+              <button data-image="quote" aria-pressed="false"><strong data-en="Keep the original words">摘下原文</strong><span data-en="Press and drag to highlight text. Add a note and find it again by source. Scanned pages support image excerpts.">长按文字，拖动选取原文。写下注释后，可按来源回看。扫描页可以框选截图。</span></button>
+              <button data-image="settings" aria-pressed="false"><strong data-en="Choose where files go">自己选择传输方式</strong><span data-en="Send directly over Wi-Fi or enter the address of a relay you host yourself.">默认在同一 Wi-Fi 下直传。需要离线收件时，填入自己的中转地址。</span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section id="send" class="wrap delivery">
+      <h2 data-en="From your screen to e-ink.">从手边的屏幕，到墨水屏。</h2>
+      <div class="routes">
+        <article><h3 data-en="On the same network">同一局域网</h3><p data-en="Keep the reader awake. The sender finds the paired Kindle and transfers the file over TLS. Leave the relay address empty for local delivery only.">保持阅读器亮屏，发送端会寻找配对的 Kindle，通过 TLS 直传。中转地址留空时，文件只在局域网内投递。</p><a href="https://github.com/nitpicker55555/KindleInbox#quickstart" data-en="Pair your devices →">查看配对步骤 →</a></article>
+        <article><h3 data-en="Away from home">跨网络或设备休眠</h3><p data-en="Run a private HTTPS queue. When direct delivery fails, your server holds the file until Kindle comes online and acknowledges it, then removes the stored copy.">可选部署自己的 HTTPS 队列。直传失败时，服务器暂存文件，等 Kindle 上线、下载并签收后删除文件正文。</p><a href="https://github.com/nitpicker55555/KindleInbox/blob/main/docs/relay.md" data-en="Set up a relay →">自建中转指南 →</a></article>
+      </div>
+    </section>
+    <section class="download" id="install"><div class="wrap">
+      <h2 data-en="Start with your devices.">安装与配对</h2>
+      <p class="lead" data-en="Start with the desktop tools. Run python3 setup.py once and import the generated profiles on your reader and Android sender.">先下载电脑工具包，解压后运行 python3 setup.py，再把生成的配对文件分别导入阅读器和安卓发送端。</p>
+      <div class="downloads">
+        <article><h3 data-en="Computer tools">电脑工具包</h3><p data-en="macOS or Linux · Python 3.9+ · OpenSSL">macOS 或 Linux · Python 3.9+ · OpenSSL</p><a class="button" href="https://github.com/nitpicker55555/KindleInbox/releases/latest/download/KindleInbox-tools.zip" data-en="Download ZIP">下载 ZIP</a></article>
+        <article><h3 data-en="Kindle reader">Kindle 阅读端</h3><p data-en="VeraDroid · Android 7+ · Chinese UI">VeraDroid · Android 7 及以上</p><a class="button" href="https://github.com/nitpicker55555/KindleInbox/releases/latest/download/KindleInbox.apk" data-en="Download reader APK">下载收件箱 APK</a></article>
+        <article><h3 data-en="Android sender">安卓分享端</h3><p data-en="Android 9+ · System share sheet">Android 9 及以上 · 系统分享菜单</p><a class="button" href="https://github.com/nitpicker55555/KindleInbox/releases/latest/download/KindleShare.apk" data-en="Download sender APK">下载分享端 APK</a></article>
+      </div>
+      <div class="more"><a href="https://github.com/nitpicker55555/KindleInbox/blob/main/docs/android.md" data-en="Android setup →">安卓配置说明 →</a><a href="https://github.com/nitpicker55555/KindleInbox/blob/main/docs/ios.md" data-en="iPhone and iPad Shortcuts →">iPhone 与 iPad 快捷指令 →</a><a href="https://github.com/nitpicker55555/KindleInbox/releases/latest" data-en="Release notes and checksums →">版本说明与校验值 →</a></div>
+    </div></section>
+  </main>
+  <footer class="wrap"><a href="/">puzhen.fun</a><a href="/apps/" data-en="My apps">我的 App</a><a href="/fleetview/">FleetView</a><a href="https://github.com/nitpicker55555/KindleInbox">GitHub</a></footer>
+</body>
+</html>

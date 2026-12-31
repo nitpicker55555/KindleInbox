@@ -1,0 +1,67 @@
+# 纸上收件箱 · Kindle Inbox
+
+在电脑或手机上分享网页、PDF 和图片，用装有 VeraDroid 的 Kindle 横向翻页、手写和标注。
+
+[产品页面](https://puzhen.fun/kindle/) · [下载最新版](https://github.com/nitpicker55555/KindleInbox/releases/latest) · [Android 分享](docs/android.md) · [iPhone / iPad 快捷指令](docs/ios.md) · [自建中转](docs/relay.md)
+
+<p><img src="site/reader.png" alt="左右翻页与手写工具" width="32%"> <img src="site/quote.png" alt="摘录原文与注释" width="32%"> <img src="site/settings.png" alt="收件设置" width="32%"></p>
+
+阅读端需要能安装 Android APK 的环境，Kindle 上请先进入 VeraDroid。原生 Kindle 系统无法安装 APK。手写笔侧键、墨水屏刷新和 VeraHome 锁屏壁纸取决于设备支持。
+
+<a id="quickstart"></a>
+
+## 首次配对与试发
+
+1. 在 Mac 或 Linux 上下载并解压 [KindleInbox-tools.zip](https://github.com/nitpicker55555/KindleInbox/releases/latest/download/KindleInbox-tools.zip)，打开其中含 `setup.py` 的目录。需要 Python 3.9+ 和 OpenSSL 命令行。Linux 还需要 iproute2。
+2. 在该目录运行 `python3 setup.py`。首次运行会在 `~/.paper-inbox/` 生成一组私有配对文件。在 macOS 访达按 ⇧⌘G 输入这个目录即可找到文件。
+3. 在 Kindle 的 Android 环境中安装 [KindleInbox.apk](https://github.com/nitpicker55555/KindleInbox/releases/latest/download/KindleInbox.apk)（Android 7+）。打开「纸上收件箱」，在旧系统上授予文件存储权限。把 `kindle-inbox.json` 复制到阅读器，在「设置 → 选择配对文件」导入，保留空的中转地址，点「保存设置」。旧系统没有文件选择器时，可把文件放在 `Download/`，点「从 Download 目录导入」。
+4. 保持阅读器亮屏并解锁，让两台设备连接同一 Wi-Fi。在电脑工具目录运行下面的命令发送一张随包附带的示例图。发送结果包含 `received` 时间戳，阅读器会在允许时自动打开图片。
+
+```sh
+python3 kindle-push/scripts/push.py --progress site/reader.png
+python3 kindle-push/scripts/push.py --status
+```
+
+安卓手机或平板安装 [KindleShare.apk](https://github.com/nitpicker55555/KindleInbox/releases/latest/download/KindleShare.apk)（Android 9+），打开「发送到 Kindle」，导入同一目录里的 `kindle-share.json`。配对后手机可独立发送。iPhone 和 iPad 可以手动加共享菜单快捷指令，使用局域网电脑或自建 HTTPS 中转。详见 [Android](docs/android.md) 和 [iOS](docs/ios.md)。
+
+## 传输与阅读
+
+- 默认只走局域网。发送端广播带验证信息的发现请求，阅读器验证后通过 TLS 回连。设备休眠、访客网络隔离或防火墙阻止回连时，直传会失败。唤醒设备后重新发送。
+- 需要跨网或离线投递时，在电脑和设备上配置自己的 HTTPS 中转。电脑和安卓分享端优先直传，失败后才上传排队。阅读器亮屏时保持长轮询，唤醒后同步。签收成功会触发服务器删除文件正文。[部署和关闭步骤](docs/relay.md)
+- 收件箱可按日期、设备、类型和网站来源筛选，支持收藏、长按多选删除和统一回看标注。收到多份文件时默认请求打开最后一份。阅读器可关闭「自动打开新收到的文档」，系统后台启动限制也可能要求先打开收件箱。
+- PDF、HTML 和图片可直接阅读。长按文字并拖动选择范围，可添加文字注释。扫描件等缺少文字层的页面可保留截图摘录。手写、批注保存在阅读器本地，可从悬浮工具栏导出当前页。长按已打开的图片可编辑锁屏壁纸。
+
+## 命令行与 Agent
+
+```sh
+python3 kindle-push/scripts/push.py '文章.pdf' '照片.jpg'
+python3 kindle-push/scripts/push.py --raw '文章.html'
+python3 kindle-push/scripts/push.py 'https://example.org/'
+python3 kindle-push/scripts/push.py --quiet '报告.pdf'
+python3 kindle-push/scripts/push.py --status --id 任务ID
+```
+
+默认把网页和本地 HTML 排版成 PDF，需要 Node.js 18+ 和 Chrome，可用 `CHROME_BIN` 指定浏览器。`--raw` 保留 HTML，适合内嵌样式和图片的独立网页。阅读器离线显示，外部资源、登录和动态加载的正文可能缺失。PDF 和图片链接按实际响应发送。其他文件可保存，打开时可能需要关联应用。
+
+`--quiet` 关闭此次自动打开，`--progress` 在最终结果之前逐行输出 JSON 进度。`--queue` 强制使用已配置的中转。`--id` 接受 32 位小写十六进制任务 ID，重试相同内容时可以复用。接入说明见 [kindle-push/SKILL.md](kindle-push/SKILL.md)。
+
+## 配对数据
+
+每组配置供一台阅读器和可信发送设备使用。`PAPER_INBOX_HOME` 可以指定其他私有配置目录。导入成功后删除设备下载目录里的配对文件，备份电脑上的配置目录。它包含发送密钥、配对凭据和 iOS 令牌，请勿公开或提交到仓库。中转能读取排队中的文件和元数据，请选择自己信任的服务器。笔迹和注释仅在本机保存，清除应用数据、卸载或删除文件前请先导出需要的内容。
+
+## 从源码构建
+
+完整源码包含 `android/` 阅读端、`android/pad/` 分享端、`android/shared/` 配对界面、`server/` 自托管队列、`kindle-push/` 发送脚本和 `site/` 官网。电脑工具包可直接运行，构建 APK 请使用完整仓库。
+
+安装 JDK 17、Android SDK Platform 35、Build Tools 35.0.0 和 curl。将 `JAVA_HOME` 指向 JDK，`ANDROID_HOME` 指向 SDK，运行以下命令。
+
+```sh
+python3 android/build.py
+python3 android/build.py --pad
+```
+
+脚本会下载并校验 PdfBox-Android，生成 `build/KindleInbox.apk` 和 `build/KindleShare.apk`。首次构建会在 `~/.paper-inbox-signing/` 生成本地签名，可用 `PAPER_SIGNING_DIR` 指定其他目录。后续覆盖安装需要沿用同一签名。自行构建的 APK 和 Releases 签名不同。
+
+## 许可
+
+项目原创代码使用 [MIT 许可证](LICENSE)。阅读端内置 PdfBox-Android 2.0.27.0，第三方许可和声明见 [PDFBox.txt](android/licenses/PDFBox.txt)，并随阅读端 APK 分发。

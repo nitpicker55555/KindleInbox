@@ -1,0 +1,159 @@
+package fun.puzhen.paperinbox;
+
+import android.graphics.*;
+import android.graphics.drawable.GradientDrawable;
+import android.view.*;
+import android.widget.*;
+
+/** Compact, high-contrast controls that float above the paper without resizing it. */
+final class WritingTools extends ScrollView {
+    private static final float[] WIDTHS = {1.25f, 2.7f, 4.5f, 6.8f};
+    private final Reader reader;
+    private final InkView page;
+    private final LinearLayout tools;
+    private final TextView handle, read, pen, erase, export, status;
+    private final View[] widths = new View[WIDTHS.length];
+
+    WritingTools(Reader reader, InkView page) {
+        super(reader);
+        this.reader = reader;
+        this.page = page;
+        setVerticalScrollBarEnabled(false);
+        setOverScrollMode(OVER_SCROLL_NEVER);
+        setClickable(true);
+        GradientDrawable background = new GradientDrawable();
+        background.setColor(Color.WHITE);
+        background.setStroke(dp(1), Color.BLACK);
+        background.setCornerRadius(dp(12));
+        setBackground(background);
+        setPadding(dp(4), dp(4), dp(4), dp(4));
+        LinearLayout column = new LinearLayout(reader);
+        column.setOrientation(LinearLayout.VERTICAL);
+        addView(column, new LayoutParams(-1, -2));
+        handle = button("收起", v -> toggle());
+        column.addView(handle, -1, dp(42));
+        tools = new LinearLayout(reader);
+        tools.setOrientation(LinearLayout.VERTICAL);
+        column.addView(tools, -1, -2);
+        rule();
+        read = add("翻页", v -> page.select(InkView.Tool.READ));
+        pen = add("手写", v -> page.select(InkView.Tool.PEN));
+        erase = add("橡皮", v -> page.select(InkView.Tool.ERASE));
+        rule();
+        TextView title = button("笔宽", null);
+        title.setTextSize(13);
+        tools.addView(title, -1, dp(30));
+        String[] names = {"细", "标准", "粗", "特粗"};
+        for (int i = 0; i < widths.length; i++) {
+            final int index = i;
+            View sample = new View(reader) {
+                final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
+                @Override protected void onDraw(Canvas canvas) {
+                    line.setStyle(Paint.Style.STROKE);
+                    line.setColor(isSelected() ? Color.WHITE : Color.BLACK);
+                    line.setStrokeWidth(WIDTHS[index] * getResources().getDisplayMetrics().density);
+                    line.setStrokeCap(Paint.Cap.ROUND);
+                    canvas.drawLine(dp(10), getHeight() / 2f, getWidth() - dp(10), getHeight() / 2f, line);
+                }
+            };
+            sample.setContentDescription(names[i] + "笔尖");
+            sample.setOnClickListener(v -> {
+                chooseWidth(index);
+                page.select(InkView.Tool.PEN);
+                Delivery.prefs(reader).edit().putInt("penWidth", index).apply();
+            });
+            widths[i] = sample;
+            tools.addView(sample, -1, dp(37));
+        }
+        rule();
+        add("撤销", v -> page.undo());
+        export = add("导出本页", v -> reader.exportPage());
+        export.setTextSize(13);
+        status = button("", null);
+        status.setTextSize(12);
+        tools.addView(status, -1, dp(30));
+        chooseWidth(Delivery.prefs(reader).getInt("penWidth", 1));
+        FrameLayout.LayoutParams position = new FrameLayout.LayoutParams(dp(74), -2, Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+        position.setMargins(0, dp(6), dp(6), dp(6));
+        setLayoutParams(position);
+        setExpanded(!Delivery.prefs(reader).getBoolean("toolsFolded", false));
+        addOnLayoutChangeListener((v, left, top, right, bottom, oldL, oldT, oldR, oldB) -> page.setToolBoundary(left));
+    }
+
+    @Override public boolean dispatchTouchEvent(MotionEvent event) {
+        if (event.getActionMasked() == MotionEvent.ACTION_DOWN) page.syncPanel();
+        return super.dispatchTouchEvent(event);
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    private TextView button(String name, OnClickListener action) {
+        TextView button = new TextView(reader);
+        button.setTextSize(15);
+        button.setTextColor(Color.BLACK);
+        button.setGravity(Gravity.CENTER);
+        button.setText(name);
+        if (action != null) button.setOnClickListener(action);
+        return button;
+    }
+
+    private TextView add(String name, OnClickListener action) {
+        TextView item = button(name, action);
+        tools.addView(item, -1, dp(45));
+        return item;
+    }
+
+    private void rule() {
+        View separator = new View(reader);
+        separator.setBackgroundColor(0xff999999);
+        tools.addView(separator, -1, dp(1));
+    }
+
+    private void toggle() {
+        boolean expand = tools.getVisibility() == GONE;
+        setExpanded(expand);
+        Delivery.prefs(reader).edit().putBoolean("toolsFolded", !expand).apply();
+    }
+
+    private void setExpanded(boolean expanded) {
+        tools.setVisibility(expanded ? VISIBLE : GONE);
+        handle.setText(expanded ? "收起  ›" : "工具");
+        handle.setContentDescription(expanded ? "收起书写工具" : "展开书写工具");
+        ViewGroup.LayoutParams size = getLayoutParams();
+        size.width = dp(expanded ? 74 : 49);
+        setLayoutParams(size);
+        scrollTo(0, 0);
+    }
+
+    private void mark(View button, boolean selected) {
+        if (button.isSelected() == selected && button.getBackground() != null) return;
+        button.setSelected(selected);
+        button.setBackgroundColor(selected ? Color.BLACK : Color.WHITE);
+        if (button instanceof TextView) ((TextView) button).setTextColor(selected ? Color.WHITE : Color.BLACK);
+    }
+
+    private void chooseWidth(int index) {
+        page.setPenWidth(WIDTHS[index]);
+        for (int i = 0; i < widths.length; i++) mark(widths[i], i == index);
+    }
+
+    void showTool(InkView.Tool tool) {
+        mark(read, tool == InkView.Tool.READ);
+        mark(pen, tool == InkView.Tool.PEN);
+        mark(erase, tool == InkView.Tool.ERASE);
+        String name = page.isDirect() ? "直绘笔" : "手写";
+        if (!name.contentEquals(pen.getText())) pen.setText(name);
+    }
+
+    void setStatus(String message) {
+        if (!message.contentEquals(status.getText())) status.setText(message);
+    }
+
+    void exporting(boolean busy) {
+        page.syncPanel();
+        export.setEnabled(!busy);
+        export.setText(busy ? "导出中" : "导出本页");
+    }
+}

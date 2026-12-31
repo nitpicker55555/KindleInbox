@@ -1,0 +1,291 @@
+package fun.puzhen.paperinbox;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.os.Build;
+import android.os.Environment;
+import android.os.SystemClock;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+import java.io.*;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
+import fun.puzhen.paper.Pairing;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+final class Delivery {
+    static final String STORAGE = android.Manifest.permission.WRITE_EXTERNAL_STORAGE;
+    private final Context context;
+    private final SharedPreferences prefs;
+    private final JSONObject config;
+    private final String server;
+    private static final ExecutorService reports = Executors.newSingleThreadExecutor();
+    private static final AtomicBoolean reporting = new AtomicBoolean();
+    private String key;
+
+    static SharedPreferences prefs(Context context) {
+        return context.getSharedPreferences("inbox", Context.MODE_PRIVATE);
+    }
+
+    static boolean needsStorage(Context context) {
+        return Build.VERSION.SDK_INT <= 28 && context.checkSelfPermission(STORAGE) != PackageManager.PERMISSION_GRANTED;
+    }
+
+    static File root(Context context) {
+        if (Build.VERSION.SDK_INT <= 28) {
+            return new File(Environment.getExternalStorageDirectory(), "Books/KindlePush");
+        }
+        return context.getExternalFilesDir("Inbox");
+    }
+
+    static File file(Context context, JSONObject row) throws JSONException {
+        String id = row.getString("id");
+        String name = row.getString("name");
+        if (!id.matches("[a-f0-9]{32}") || name.isEmpty() || name.contains("/") || name.contains("\\")
+                || name.equals(".") || name.equals("..") || name.equals(".partial")) {
+            throw new JSONException("文件名无效");
+        }
+        return new File(new File(root(context), id), name);
+    }
+
+    Delivery(Context context) throws IOException {
+        this.context = context;
+        prefs = prefs(context);
+        config = Pairing.current(context);
+        server = config.optString("server");
+        if (server.isEmpty()) return;
+        key = prefs.getString("key_" + server, null);
+        if (key == null) {
+            byte[] random = new byte[32];
+            new SecureRandom().nextBytes(random);
+            key = hex(random);
+            if (!prefs.edit().putString("key_" + server, key).commit()) throw new IOException("设备注册失败");
+        }
+    }
+
+    static String hex(byte[] data) {
+        String digits = "0123456789abcdef";
+        StringBuilder out = new StringBuilder();
+        for (byte b : data) out.append(digits.charAt((b & 255) >> 4)).append(digits.charAt(b & 15));
+        return out.toString();
+    }
+
+    private HttpURLConnection connect(String path) throws IOException {
+        if (server.isEmpty() || !server.equals(Pairing.current(context).optString("server"))) {
+            throw new IOException("中转设置已更改");
+        }
+        URL url = new URL(server + path);
+        HttpURLConnection http = (HttpURLConnection) url.openConnection();
+        http.setConnectTimeout(15000);
+        http.setReadTimeout(40000);
+        http.setInstanceFollowRedirects(false);
+        http.setUseCaches(false);
+        http.setRequestProperty("User-Agent", "KindlePush/1.0");
+        http.setRequestProperty("Accept-Encoding", "identity");
+        String token = path.equals("/pair") ? config.optString("pair") : key;
+        http.setRequestProperty("Authorization", "Bearer " + token);
+        return http;
+    }
+
+    private JSONObject request(String path, JSONObject payload) throws Exception {
+        HttpURLConnection http = connect(path);
+        try {
+            if (payload != null) {
+                byte[] bytes = payload.toString().getBytes(StandardCharsets.UTF_8);
+                http.setDoOutput(true);
+                http.setFixedLengthStreamingMode(bytes.length);
+                http.setRequestProperty("Content-Type", "application/json");
+                try (OutputStream out = http.getOutputStream()) { out.write(bytes); }
+            }
+            int status = http.getResponseCode();
+            if (status == 409 && path.equals("/pair")) throw new IOException("中转服务器已配对其他设备");
+            if (status != 200) throw new IOException("服务器返回 HTTP " + status);
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(http.getInputStream(), StandardCharsets.UTF_8))) {
+                return new JSONObject(reader.readLine());
+            }
+        } finally {
+            http.disconnect();
+        }
+    }
+
+    // Progress is best-effort. A slow uplink must never delay the download or ACK.
+    private void report(String id, long bytes) {
+        if (!reporting.compareAndSet(false, true)) return;
+        reports.execute(() -> {
+            try {
+                request("/progress/" + id, new JSONObject().put("downloaded", bytes));
+            } catch (Exception ignored) {
+                // The next sample, or the final ACK, supersedes this update.
+            } finally {
+                reporting.set(false);
+            }
+        });
+    }
+
+    private void transfer(String id, String name, File part, long size) throws IOException {
+        long offset = part.length();
+        int initial = offset > 0 && offset <= size ? (int) (offset * 100.0 / size) : 0;
+        DownloadProgress.update(name, initial);
+        if (part.exists() && offset == size) return;
+        HttpURLConnection http = connect("/file/" + id);
+        try {
+            if (offset > 0 && offset < size) http.setRequestProperty("Range", "bytes=" + offset + "-");
+            int code = http.getResponseCode();
+            if (code == 200) offset = 0;
+            else if (code != 206 || !("bytes " + offset + "-" + (size-1) + "/" + size).equals(http.getHeaderField("Content-Range"))) {
+                throw new IOException("下载失败 HTTP " + code);
+            }
+            try (InputStream in = http.getInputStream()) {
+                writeFile(id, name, part, size, offset, in, null);
+            }
+        } finally {
+            http.disconnect();
+        }
+    }
+
+    private void writeFile(String id, String name, File part, long size, long offset,
+                           InputStream in, DataOutputStream local) throws IOException {
+        if (size - offset > part.getParentFile().getUsableSpace() - 16 * 1024 * 1024) {
+            throw new IOException("存储空间不足");
+        }
+        try (FileOutputStream out = new FileOutputStream(part, offset > 0)) {
+            byte[] buffer = new byte[65536];
+            long lastUpdate = 0, lastReport = 0;
+            int shown = -1;
+            final int block = 256 * 1024;
+            while (offset < size) {
+                if (Thread.currentThread().isInterrupted()) throw new InterruptedIOException();
+                int limit = (int) Math.min(buffer.length, size - offset);
+                if (local != null) limit = Math.min(limit, block - (int) (offset % block));
+                int count = in.read(buffer, 0, limit);
+                if (count < 0) throw new IOException("下载中断，稍后继续");
+                out.write(buffer, 0, count);
+                offset += count;
+                long now = SystemClock.elapsedRealtime();
+                int percent = (int) Math.min(99, offset * 100.0 / size);
+                if (now - lastUpdate >= 200 && percent != shown) {
+                    DownloadProgress.update(name, percent);
+                    shown = percent;
+                    lastUpdate = now;
+                }
+                if (local != null) {
+                    if (offset % block == 0 || offset == size) local.writeBytes(offset + "\n");
+                } else if (offset < size && now - lastReport >= 1000) {
+                    report(id, offset);
+                    lastReport = now;
+                }
+            }
+            out.getFD().sync();
+        }
+        if (part.length() != size) throw new IOException("文件长度不匹配");
+    }
+
+    private String checksum(File file) throws Exception {
+        MessageDigest sha = MessageDigest.getInstance("SHA-256");
+        try (InputStream in = new FileInputStream(file)) {
+            byte[] buffer = new byte[65536];
+            int count;
+            while ((count = in.read(buffer)) != -1) sha.update(buffer, 0, count);
+        }
+        return hex(sha.digest());
+    }
+
+    void receive(JSONObject row, InputStream direct, DataOutputStream reply) throws Exception {
+        String id = row.getString("id");
+        String sha = row.getString("sha256");
+        file(context, row); // Validate the original name and ID before choosing a suffix.
+        // A retry after a lost ACK must not bring back a file deleted on the Kindle.
+        String removed = prefs.getString("removed_" + id, null);
+        if (removed != null) {
+            if (!sha.equals(removed)) throw new IOException("文件与原任务不匹配");
+            if (reply != null) reply.writeBytes("exists\n");
+            acknowledge(id, sha, reply);
+            return;
+        }
+        String stored = prefs.getString("item_" + id, null);
+        if (stored != null) {
+            JSONObject saved = new JSONObject(stored);
+            String original = saved.optString("original_name", saved.optString("name"));
+            if (!row.getString("name").equals(original) || !sha.equals(saved.optString("sha256"))) {
+                throw new IOException("文件与原任务不匹配");
+            }
+            row.put("name", saved.getString("name"));
+        } else {
+            new Catalog(context).assign(row);
+        }
+        File target = file(context, row);
+        File folder = target.getParentFile();
+        if (!folder.isDirectory() && !folder.mkdirs()) throw new IOException("无法创建收件目录");
+        File part = new File(folder, ".partial");
+        if (reply != null) {
+            if (row.getLong("size") < 0 || !sha.matches("[0-9a-f]{64}")) throw new IOException("文件信息无效");
+            reply.writeBytes(target.exists() ? "exists\n" : "ready\n");
+        }
+        if (!target.exists()) {
+            if (direct != null) {
+                DownloadProgress.update(target.getName(), 0);
+                writeFile(id, target.getName(), part, row.getLong("size"), 0, direct, reply);
+            } else {
+                transfer(id, target.getName(), part, row.getLong("size"));
+            }
+            DownloadProgress.update(target.getName(), 100);
+            if (!sha.equals(checksum(part))) {
+                part.delete();
+                throw new IOException("传输校验失败，稍后重试");
+            }
+            if (!part.renameTo(target)) throw new IOException("无法保存文件");
+        } else if (!sha.equals(checksum(target))) {
+            throw new IOException("本地文件发生变化，已保留两端的副本");
+        }
+        // A lost response after a successful receipt must never reopen or duplicate an item.
+        if (stored == null) {
+            row.put("saved", System.currentTimeMillis()).put("site", WebSource.label(row, target));
+            SharedPreferences.Editor edit = prefs.edit().putString("item_" + id, row.toString());
+            if (row.getInt("auto") == 1 && prefs.getBoolean("auto", true) && Reader.supports(target)) {
+                edit.putString("pending", id);
+            }
+            if (!edit.commit()) throw new IOException("收件记录写入失败");
+            PdfPages.prepare(context, target, 0);
+        }
+        acknowledge(id, sha, reply);
+    }
+
+    private void acknowledge(String id, String sha, DataOutputStream reply) throws Exception {
+        if (reply != null) reply.writeBytes("saved " + id + "\n");
+        else request("/ack/" + id, new JSONObject().put("sha256", sha));
+    }
+
+    boolean waitForJobs() throws Exception {
+        return request("/wait", null).getBoolean("pending");
+    }
+
+    void sync() throws Exception {
+        if (needsStorage(context)) throw new IOException("请打开收件箱授予存储权限");
+        if (server.isEmpty()) return;
+        if (!server.equals(prefs.getString("paired", null))) {
+            request("/pair", new JSONObject().put("key", key));
+            prefs.edit().putString("paired", server).commit();
+        }
+        JSONArray jobs = request("/inbox", null).getJSONArray("jobs");
+        Exception error = null;
+        for (int i = 0; i < jobs.length(); i++) {
+            if (Thread.currentThread().isInterrupted()) throw new InterruptedIOException();
+            try {
+                receive(jobs.getJSONObject(i), null, null);
+            } catch (IOException failure) {
+                error = failure;
+            } finally {
+                DownloadProgress.update(null, 0);
+            }
+        }
+        if (error != null) throw error;
+        prefs.edit().putLong("last", System.currentTimeMillis()).apply();
+    }
+}
