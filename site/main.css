@@ -118,6 +118,7 @@ footer a:first-child { margin-right:auto }
 .links [aria-current=page] { color:var(--accent); font-weight:700; text-decoration:underline; text-underline-offset:5px }
 .guide .hero { text-align:center; padding:clamp(48px,7vw,106px) 0 }
 .guide h1 { font-size:clamp(32px,5vw,68px) }
+#finder { text-align:center; margin-top:46px }
 .instructions { display:grid; grid-template-columns:minmax(0,1fr) 310px; gap:35px 8%; padding:72px 0; color:var(--secondary); max-width:1030px }
 .instructions ol { margin:0; padding:0; list-style:none; counter-reset:steps }
 .instructions li { position:relative; padding-left:52px; counter-increment:steps }

@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>Mac 一键分享 · 纸上收件箱</title>
-  <meta name="description" content="用 macOS 自带的「自动操作」建立一个快速操作，选中 PDF、图片或 HTML，就可以从右键菜单或键盘发到 Kindle。">
+  <meta name="description" content="用 ClipNest 的 ⌘K 从剪贴板发送图片、PDF 和链接，或用电脑工具包在访达中添加快速操作。">
   <link rel="canonical" href="https://puzhen.fun/kindle/mac/">
   <link rel="icon" href="../icon.png?v=a2f50e385d">
   <script>try { document.documentElement.dataset.theme = localStorage.getItem('fv-theme') || 'light' } catch {}</script>
   <link rel="stylesheet" href="../scribe.css?v=3cb1ab282d">
-  <link rel="stylesheet" href="../main.css?v=97b7e822b0">
+  <link rel="stylesheet" href="../main.css?v=df7136a9e5">
   <script src="../main.js?v=e71031c3da" defer></script>
 </head>
 <body class="guide">
@@ -22,9 +22,14 @@
     <section class="hero">
       <div class="wrap">
         <p class="eyebrow">Mac</p>
-        <h1><span data-en="Select in Finder.">在访达选中文件，</span><br><em data-en="Send with a shortcut.">按一下快捷键。</em></h1>
-        <p class="lead" data-en="Use Automator to send a PDF, picture or HTML document from Finder’s context menu or with a keyboard shortcut.">用 macOS 自带的「自动操作」建立一个快速操作，选中 PDF、图片或 HTML，就可以从右键菜单或键盘发到 Kindle。</p>
+        <h1><span data-en="Copy on Mac.">在 Mac 上复制，</span><br><em data-en="Send with ⌘K.">按 ⌘K 发送。</em></h1>
+        <p class="lead" data-en="Copy a photo, PDF file or link. Press ⇧⌘C to open ClipNest, select a history item and press ⌘K. The panel shows upload progress and the Kindle receipt.">复制图片、PDF 文件或网页链接，按 ⇧⌘C 打开 ClipNest。在剪贴板历史中用 ↑ ↓ 选中记录，按 ⌘K 发送。面板会显示发送和 Kindle 接收进度。</p>
+        <div class="more"><a href="../?device=mac#demo" data-en="Watch the demo →">观看发送演示 →</a><a href="#finder" data-en="Set up Finder →">配置访达快速操作 ↓</a></div>
       </div>
+    </section>
+    <section class="wrap" id="finder">
+      <h2 data-en="Send with Finder">从访达发送</h2>
+      <p class="lead" data-en="The clipboard demo uses a private ClipNest integration. The open-source desktop tools provide a standalone Finder Quick Action for PDFs, pictures and saved HTML files.">演示中的剪贴板功能使用私有版 ClipNest。使用开源电脑工具包，可以按下面的步骤在访达中添加独立的快速操作，发送 PDF、图片和保存好的 HTML 文件。</p>
     </section>
     <div class="wrap instructions">
       <ol>

@@ -3,13 +3,11 @@ const demo = document.querySelector('.demo-window');
 const controls = document.querySelectorAll('#demo button[data-sender], #demo button[data-kind], #demo button[data-source]');
 const websites = document.querySelector('.web-sources');
 const arrival = demo.querySelector('.arrival');
-const original = demo.querySelector('.origin-art');
+const sendAt = 3180;
+const openAt = 5460;
+let currentFrame;
 const autoMotion = matchMedia('(prefers-reduced-motion: no-preference)').matches;
-const devices = {
-  ios: ['iOS', '共享', 'Share'],
-  android: ['Android', '分享', 'Share'],
-  mac: ['Mac', '快速操作', 'Quick Actions']
-};
+const devices = { ios: 'iOS', android: 'Android', mac: 'macOS' };
 const formats = {
   photo: ['JPG', '图片', 'Photo', '神奈川冲浪里.jpg'],
   pdf: ['PDF', 'PDF', 'PDF', '凯风快晴.pdf'],
@@ -34,9 +32,9 @@ const steps = {
     web: ['从浏览器分享文章链接，安卓分享端提取正文和配图，Kindle 收到后按页显示。', 'Share an article link. Android extracts the article and available images for paginated reading.']
   },
   mac: {
-    photo: ['在访达选中图片，点「快速操作 → 发送到 Kindle」。', 'Select a picture in Finder and run Quick Actions → Send to Kindle.'],
-    pdf: ['选中 PDF，使用访达快速操作，或按自己设置的快捷键发送。', 'Send the selected PDF with a Finder Quick Action or your assigned shortcut.'],
-    web: ['先将网页存为独立 HTML，再用访达快速操作发送，保留网页格式。', 'Save a self-contained HTML file and send it from Finder to keep its web format.']
+    photo: ['复制图片，按 ⇧⌘C 打开 ClipNest，选中图片记录后按 ⌘K 发送。', 'Copy an image. Press ⇧⌘C to open ClipNest, select the image and press ⌘K.'],
+    pdf: ['复制 PDF 文件，按 ⇧⌘C 打开 ClipNest，选中对应记录，按 ⌘K 发送。', 'Copy a PDF file. Open ClipNest with ⇧⌘C, select the file and press ⌘K.'],
+    web: ['复制文章链接，按 ⇧⌘C 打开 ClipNest，选中链接后按 ⌘K，将正文作为 HTML 发送。', 'Copy an article link. Open ClipNest with ⇧⌘C, select the link and press ⌘K to send the article as HTML.']
   }
 };
 const playlist = [
@@ -61,44 +59,69 @@ function showScene(sender, kind, source = selection.source) {
     button.setAttribute('aria-pressed', String(active));
   }
   const label = kind === 'web' ? (lang ? 'Web · ' : '网页 · ') : '';
-  demo.querySelector('.origin b').textContent = devices[sender][0] + ' · ' + label + (lang ? en : zh);
-  demo.querySelector('.menu-name').textContent = devices[sender][1 + lang];
-  const webTitle = {ios: 'Safari', android: source === 'zhihu' ? 'zhihu.com' : 'mp.weixin.qq.com', mac: filename + '.html'};
-  demo.querySelector('.file-name').textContent = kind === 'web' ? webTitle[sender] : filename;
-  demo.querySelector('.journey span').textContent = kind === 'web' && sender === 'ios' ? 'PDF' : format;
+  demo.querySelector('.origin b').textContent = devices[sender] + ' · ' + label + (lang ? en : zh);
+  const webPDF = kind === 'web' && sender === 'ios';
+  const clipboardPNG = kind === 'photo' && sender === 'mac';
+  demo.querySelector('.journey span').textContent = webPDF ? 'PDF' : clipboardPNG ? 'PNG' : format;
   document.querySelector('#demo-caption').textContent = steps[sender][kind][lang];
   const [sentImage, receivedImage] = previews[key];
-  if (original.getAttribute('src') !== sentImage) original.src = sentImage;
-  if (arrival.getAttribute('src') !== receivedImage) arrival.src = receivedImage;
+  if (arrival.getAttribute('src') !== receivedImage || (arrival.complete && !arrival.naturalWidth)) arrival.src = receivedImage;
   arrival.alt = filename;
+  const paths = senderImages[sender];
+  const frame = { sheet: loadArtwork(paths[key]) };
+  if (paths.progress) frame.bars = loadArtwork(paths.progress);
+  if (sender === 'mac') frame.original = loadArtwork(sentImage);
+  currentFrame = frame;
+  const assets = [...Object.values(frame), arrival];
+  if (assets.every(asset => asset.complete && asset.naturalWidth)) {
+    prepareCanvas(frame);
+  } else {
+    demo.dataset.phase = 'select';
+    demo.style.setProperty('--visible', 0);
+    senderContext.clearRect(0, 0, senderCanvas.width, senderCanvas.height);
+    step('载入演示…', 'Loading demo…');
+    Promise.all(assets.map(asset => asset.decode())).then(() => {
+      if (frame !== currentFrame) return;
+      prepareCanvas(frame);
+      drawDemo(sharing.elapsed);
+    }).catch(() => {
+      if (frame === currentFrame) {
+        step('载入失败，点选上方内容重试', 'Choose a content type to retry');
+        for (const [url, image] of artwork) {
+          if (image.complete && !image.naturalWidth) artwork.delete(url);
+        }
+      }
+    });
+  }
 }
 
-// Keep the sender and receiver on a shared clock, including after pause or tab changes.
+function prepareCanvas(frame) {
+  [senderCanvas.width, senderCanvas.height] = sizes[selection.sender];
+  frame.ready = true;
+}
+
+// Progress labels on each native sender are captured at ten-percent intervals.
 function drawDemo(ms) {
-  const reveal = Math.max(0, Math.min(1, (ms - 350) / 450));
-  demo.style.setProperty('--slide', (1 - reveal) ** 2 * 110 + '%');
-  demo.style.setProperty('--pop', 1 - (1 - reveal) ** 2);
-  const progress = Math.max(0, Math.min(1, (ms - 1650) / 1940));
-  demo.dataset.phase = ms < 1650 ? 'select' : ms < 3600 ? 'sending' : 'opened';
-  const touch = Math.max(0, 1 - Math.abs(ms - 1370) / 420);
-  demo.style.setProperty('--touch', touch);
-  demo.style.setProperty('--tap', 1.5 - touch * 0.7);
+  if (!currentFrame.ready) return;
+  const progress = Math.max(0, Math.min(1, (ms - sendAt) / (openAt - sendAt)));
+  const percent = Math.floor(progress * 10) * 10;
+  const phase = ms < sendAt ? 'select' : ms < openAt ? 'sending' : 'opened';
+  demo.dataset.phase = phase;
   demo.style.setProperty('--travel', (progress * 64 + 18) + '%');
   demo.style.setProperty('--visible', Math.min(1, progress * 8, (1 - progress) * 8));
-  const amount = Math.round(progress * 100) + '%';
-  if (demo.style.getPropertyValue('--amount') !== amount) {
-    demo.style.setProperty('--amount', amount);
-    document.querySelector('#sent').textContent = amount;
-    document.querySelector('#received').textContent = amount;
-  }
+  demo.style.setProperty('--amount', percent + '%');
+  document.getElementById('received').textContent = percent + '%';
+  if (selection.sender === 'mac') macScreen(currentFrame, ms, percent);
+  else phoneScreen(currentFrame, ms, percent);
 }
 
 // Each demo pauses independently off screen. Manual selection repeats one scene.
 class DemoPlayer {
-  constructor(section, count, duration, render) {
+  constructor(section, count, duration, render, ready = () => true) {
     this.count = count;
     this.duration = duration;
     this.render = render;
+    this.ready = ready;
     this.index = 0;
     this.elapsed = autoMotion ? 0 : duration;
     this.playing = autoMotion;
@@ -151,6 +174,10 @@ class DemoPlayer {
 
   tick(now) {
     this.animation = requestAnimationFrame(this.tick);
+    if (!this.ready()) {
+      this.lastTime = 0;
+      return;
+    }
     if (this.lastTime && now - this.lastTime < 32) return;
     if (this.lastTime) this.elapsed += now - this.lastTime;
     this.lastTime = now;
@@ -163,10 +190,10 @@ class DemoPlayer {
   }
 }
 
-const sharing = new DemoPlayer(document.querySelector('#demo'), playlist.length, 6000, (index, ms, reset) => {
+const sharing = new DemoPlayer(document.querySelector('#demo'), playlist.length, 7600, (index, ms, reset) => {
   if (reset) showScene(...playlist[index]);
-  if (reset || ms < 3600 || demo.dataset.phase !== 'opened') drawDemo(ms);
-});
+  if (reset || ms < openAt + 960 || demo.dataset.phase !== 'opened') drawDemo(ms);
+}, () => currentFrame.ready);
 for (const button of controls) {
   button.onclick = () => {
     const next = { ...selection, ...button.dataset };
@@ -175,3 +202,7 @@ for (const button of controls) {
     sharing.choose(index);
   };
 }
+
+const requestedDevice = new URLSearchParams(location.search).get('device');
+const firstPhoto = playlist.findIndex(([sender, kind]) => sender === requestedDevice && kind === 'photo');
+if (firstPhoto >= 0) sharing.choose(firstPhoto);
