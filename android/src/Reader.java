@@ -20,7 +20,7 @@ public final class Reader extends Activity {
     private static final ExecutorService render = InkStore.worker;
     private static final ExecutorService textWorker = Executors.newSingleThreadExecutor();
     private Future<?> textJob;
-    private PdfText pdfText;
+    private int textGeneration;
     private InkView image;
     private InkStore store;
     private TextView progress, previous, next;
@@ -51,6 +51,7 @@ public final class Reader extends Activity {
     }
 
     boolean isPhoto() { return file != null && isPicture(file); }
+    boolean isPdf() { return pdf != null; }
 
     private void present(Dialog dialog) {
         editor = dialog;
@@ -240,10 +241,7 @@ public final class Reader extends Activity {
             Delivery.prefs(this).edit().remove("pending").apply();
         }
         if (!note && file == null) { finish(); return; }
-        if (PdfPages.supports(file)) {
-            pdf = new PdfPages(file);
-            pdfText = new PdfText(this, file);
-        }
+        if (PdfPages.supports(file)) pdf = new PdfPages(file);
         if (note) count = Delivery.prefs(this).getInt("pages_" + id, 1);
         store = new InkStore(this);
         page = getIntent().getIntExtra("page", Delivery.prefs(this).getInt("page_" + id, 0));
@@ -304,6 +302,27 @@ public final class Reader extends Activity {
         super.onPause();
     }
 
+    @Override protected void onStop() {
+        super.onStop();
+        if (pdf != null) PdfPages.clear();
+        if (image != null) image.releaseCaches();
+    }
+
+    @Override public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (level != TRIM_MEMORY_UI_HIDDEN) releaseMemory();
+    }
+
+    @Override public void onLowMemory() {
+        super.onLowMemory();
+        releaseMemory();
+    }
+
+    private void releaseMemory() {
+        PdfPages.trim();
+        if (image != null) image.releaseCaches();
+    }
+
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         if (writing()) return;
@@ -348,6 +367,9 @@ public final class Reader extends Activity {
                     if (bitmap == null) throw new IOException();
                     display(bitmap, 0, 1, null);
                 }
+            } catch (OutOfMemoryError pressure) {
+                PdfPages.trim();
+                runOnUiThread(() -> previewFailed("内存不足", "内存不足，无法加载这一页，请稍后重试"));
             } catch (Exception error) {
                 runOnUiThread(this::previewFailed);
             }
@@ -355,12 +377,17 @@ public final class Reader extends Activity {
     }
 
     private void previewFailed() {
+        previewFailed("预览失败", "文件已保存，请用其他应用打开");
+    }
+
+    private void previewFailed(String label, String message) {
         if (isDestroyed() || isFinishing()) return;
+        image.releaseCaches();
         busy = false;
         image.setEnabled(displayed);
         image.updateBridge();
-        progress.setText("预览失败");
-        Toast.makeText(this, "文件已保存，请用其他应用打开", Toast.LENGTH_LONG).show();
+        if (!displayed) progress.setText(label);
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show();
     }
 
     private void display(Bitmap bitmap, int index, int pages, String htmlText) {
@@ -396,20 +423,34 @@ public final class Reader extends Activity {
             progress.setText((page + 1) + " / " + pages);
             Delivery.prefs(this).edit().putInt("page_" + id, page).apply();
             busy = false;
-            if (pdfText != null || html != null) {
-                if (textJob != null) textJob.cancel(false);
-                textJob = textWorker.submit(() -> {
-                    PageText text = pdfText != null ? pdfText.read(index) : PageText.fromHtml(htmlText);
-                    runOnUiThread(() -> {
-                        if (!isDestroyed() && !isFinishing() && page == index) image.textReady(text);
-                    });
-                });
-            }
+            textGeneration++;
+            if (textJob != null) textJob.cancel(false);
+            textJob = null;
+            if (html != null) loadText(htmlText);
             if (pdf != null && index + 1 < pages) {
                 image.postDelayed(() -> {
-                    if (visible == this && !busy && page == index) PdfPages.prepare(this, file, index + 1);
+                    if (visible == this && !busy && page == index && textJob == null) {
+                        pdf.prepareNext(image, index + 1);
+                    }
                 }, 250);
             }
+        });
+    }
+
+    void requestPdfText() {
+        if (pdf != null && textJob == null) loadText(null);
+    }
+
+    private void loadText(String htmlText) {
+        int token = textGeneration;
+        int index = page;
+        textJob = textWorker.submit(() -> {
+            PageText text = pdf != null ? PdfText.read(this, file, index) : PageText.fromHtml(htmlText);
+            runOnUiThread(() -> {
+                if (isDestroyed() || isFinishing() || token != textGeneration) return;
+                textJob = null;
+                image.textReady(text);
+            });
         });
     }
 
@@ -420,7 +461,15 @@ public final class Reader extends Activity {
             return;
         }
         image.finishStroke();
-        Bitmap copy = image.snapshot();
+        PdfPages.clear();
+        Bitmap copy;
+        try {
+            copy = image.snapshot();
+        } catch (OutOfMemoryError pressure) {
+            releaseMemory();
+            Toast.makeText(this, "内存不足，无法导出当前页", Toast.LENGTH_LONG).show();
+            return;
+        }
         tools.exporting(true);
         String name = (note ? "笔记" : "批注") + "-" + id.substring(0, 8) + "-第" + (page + 1) + "页-";
         render.execute(() -> {
@@ -451,7 +500,6 @@ public final class Reader extends Activity {
 
     @Override protected void onDestroy() {
         if (textJob != null) textJob.cancel(false);
-        if (pdfText != null) textWorker.execute(pdfText::close);
         if (editor != null) editor.dismiss();
         if (html != null) html.close();
         if (pdf != null) render.execute(pdf::close);

@@ -24,9 +24,10 @@ final class InkView extends View {
     private final ArrayList<Stroke> restore = new ArrayList<>();
     private List<Stroke> strokes;
     private Bitmap background;
+    private Bitmap retiredPage;
     private Bitmap ink;
     private Canvas inkCanvas;
-    private boolean cacheDirty, active, direct;
+    private boolean cacheDirty, drawPaths, active, direct;
     private boolean directStroke, panelHasNewInk;
     private int toolBoundary = Integer.MAX_VALUE;
     private float penWidth = 2.7f;
@@ -51,6 +52,7 @@ final class InkView extends View {
     }
 
     void display(Bitmap bitmap, int index, List<Stroke> saved, List<InkStore.Mark> annotations, long focus) {
+        if (reader.isPdf()) retiredPage = background;
         background = bitmap;
         marks.display(annotations, focus);
         page = index;
@@ -58,8 +60,17 @@ final class InkView extends View {
         panelHasNewInk = false;
         restore.clear();
         layoutPaper();
+        drawPaths = false;
         cacheDirty = true;
         invalidate();
+    }
+
+    void releaseCaches() {
+        retiredPage = null;
+        inkCanvas = null;
+        ink = null;
+        cacheDirty = true;
+        if (reader.isPdf() && marks.selection == null) marks.text = null;
     }
 
     private void layoutPaper() {
@@ -183,15 +194,24 @@ final class InkView extends View {
         canvas.drawColor(Color.WHITE);
         if (background != null) canvas.drawBitmap(background, null, bounds, photo);
         marks.draw(canvas, bounds);
-        if (!strokes.isEmpty()) {
-            if (cacheDirty) rebuildInk();
-            canvas.drawBitmap(ink, null, bounds, photo);
+        if (!strokes.isEmpty() && !drawPaths) {
+            if (cacheDirty) {
+                try {
+                    rebuildInk();
+                } catch (OutOfMemoryError pressure) {
+                    PdfPages.trim();
+                    releaseCaches();
+                    drawPaths = true;
+                }
+            }
+            if (ink != null) canvas.drawBitmap(ink, null, bounds, photo);
         }
-        if (stroke != null) {
+        if (drawPaths || stroke != null) {
             canvas.translate(bounds.left, bounds.top);
             float scale = bounds.width() / InkStore.WIDTH;
             canvas.scale(scale, scale);
-            drawStroke(canvas, stroke);
+            if (drawPaths) for (Stroke item : strokes) drawStroke(canvas, item);
+            if (stroke != null) drawStroke(canvas, stroke);
         }
         canvas.restore();
     }
@@ -199,6 +219,14 @@ final class InkView extends View {
     @Override protected void onDraw(Canvas canvas) {
         canvas.drawColor(0xffeeeeee);
         if (strokes != null) paintPage(canvas, paper);
+        if (retiredPage != null) {
+            // Wait until this frame replaces the old display list before reuse.
+            Bitmap retired = retiredPage;
+            retiredPage = null;
+            post(() -> {
+                if (active) PdfPages.offerBuffer(retired);
+            });
+        }
     }
 
     Bitmap snapshot() {
@@ -321,6 +349,7 @@ final class InkView extends View {
             waitingForText = true;
             pendingX = touchX;
             pendingY = touchY;
+            reader.requestPdfText();
             android.widget.Toast.makeText(reader, "正在定位文字，请稍候…", android.widget.Toast.LENGTH_SHORT).show();
         } else {
             marks.begin(background, pageX(touchX), pageY(touchY));
