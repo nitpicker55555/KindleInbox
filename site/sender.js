@@ -96,7 +96,7 @@ function macScreen(frame, ms, percent) {
   ctx.translate(-458, -298);
   ctx.drawImage(frame.sheet, 0, 0);
   if (ms < 2260) {
-    step('打开 ClipNest 剪贴板历史', 'Open ClipNest history', '⇧⌘C');
+    step('打开 ClipEasy 剪贴板历史', 'Open ClipEasy history', '⇧⌘C');
   } else if (ms < sendAt) {
     spotlight(520, 532, 141, 49);
     step('发送选中的记录', 'Send the selected item', '⌘K');

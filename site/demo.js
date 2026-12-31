@@ -32,9 +32,9 @@ const steps = {
     web: ['从浏览器分享文章链接，安卓分享端提取正文和配图，Kindle 收到后按页显示。', 'Share an article link. Android extracts the article and available images for paginated reading.']
   },
   mac: {
-    photo: ['复制图片，按 ⇧⌘C 打开 ClipNest，选中图片记录后按 ⌘K 发送。', 'Copy an image. Press ⇧⌘C to open ClipNest, select the image and press ⌘K.'],
-    pdf: ['复制 PDF 文件，按 ⇧⌘C 打开 ClipNest，选中对应记录，按 ⌘K 发送。', 'Copy a PDF file. Open ClipNest with ⇧⌘C, select the file and press ⌘K.'],
-    web: ['复制文章链接，按 ⇧⌘C 打开 ClipNest，选中链接后按 ⌘K，将正文作为 HTML 发送。', 'Copy an article link. Open ClipNest with ⇧⌘C, select the link and press ⌘K to send the article as HTML.']
+    photo: ['复制图片，按 ⇧⌘C 打开 ClipEasy，选中图片记录后按 ⌘K 发送。', 'Copy an image. Press ⇧⌘C to open ClipEasy, select the image and press ⌘K.'],
+    pdf: ['复制 PDF 文件，按 ⇧⌘C 打开 ClipEasy，选中对应记录，按 ⌘K 发送。', 'Copy a PDF file. Open ClipEasy with ⇧⌘C, select the file and press ⌘K.'],
+    web: ['复制文章链接，按 ⇧⌘C 打开 ClipEasy，选中链接后按 ⌘K，将正文作为 HTML 发送。', 'Copy an article link. Open ClipEasy with ⇧⌘C, select the link and press ⌘K to send the article as HTML.']
   }
 };
 const playlist = [

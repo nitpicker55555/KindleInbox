@@ -2,62 +2,10 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <title>Mac 一键分享 · 纸上收件箱</title>
-  <meta name="description" content="用 ClipNest 的 ⌘K 从剪贴板发送图片、PDF 和链接，或用电脑工具包在访达中添加快速操作。">
-  <link rel="canonical" href="https://puzhen.fun/kindle/mac/">
-  <link rel="icon" href="../icon.png?v=a2f50e385d">
-  <script>try { document.documentElement.dataset.theme = localStorage.getItem('fv-theme') || 'light' } catch {}</script>
-  <link rel="stylesheet" href="../scribe.css?v=3cb1ab282d">
-  <link rel="stylesheet" href="../main.css?v=df7136a9e5">
-  <script src="../main.js?v=e71031c3da" defer></script>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>用 ClipEasy 发到 Kindle</title>
+  <link rel="canonical" href="https://puzhen.fun/apps/clipeasy/">
+  <meta http-equiv="refresh" content="0;url=/apps/clipeasy/#kindle">
 </head>
-<body class="guide">
-  <header><nav class="wrap">
-    <a class="brand" href="../"><img width="30" height="30" src="../icon.png?v=a2f50e385d" alt=""><span data-en="Kindle Inbox">纸上收件箱</span></a>
-    <div class="links"><a href="../#share" data-en="← Share">← 一键分享</a><a href="../ios/">iPhone / iPad</a><a href="../mac/" aria-current="page">Mac</a><a href="../android/">Android</a></div>
-    <div class="actions"><button id="language" aria-label="Language">EN</button><button id="theme" aria-label="切换主题"><i></i></button><a class="button small" href="../#install" data-en="Download">下载</a></div>
-  </nav></header>
-  <main>
-    <section class="hero">
-      <div class="wrap">
-        <p class="eyebrow">Mac</p>
-        <h1><span data-en="Copy on Mac.">在 Mac 上复制，</span><br><em data-en="Send with ⌘K.">按 ⌘K 发送。</em></h1>
-        <p class="lead" data-en="Copy a photo, PDF file or link. Press ⇧⌘C to open ClipNest, select a history item and press ⌘K. The panel shows upload progress and the Kindle receipt.">复制图片、PDF 文件或网页链接，按 ⇧⌘C 打开 ClipNest。在剪贴板历史中用 ↑ ↓ 选中记录，按 ⌘K 发送。面板会显示发送和 Kindle 接收进度。</p>
-        <div class="more"><a href="../?device=mac#demo" data-en="Watch the demo →">观看发送演示 →</a><a href="#finder" data-en="Set up Finder →">配置访达快速操作 ↓</a></div>
-      </div>
-    </section>
-    <section class="wrap" id="finder">
-      <h2 data-en="Send with Finder">从访达发送</h2>
-      <p class="lead" data-en="The clipboard demo uses a private ClipNest integration. The open-source desktop tools provide a standalone Finder Quick Action for PDFs, pictures and saved HTML files.">演示中的剪贴板功能使用私有版 ClipNest。使用开源电脑工具包，可以按下面的步骤在访达中添加独立的快速操作，发送 PDF、图片和保存好的 HTML 文件。</p>
-    </section>
-    <div class="wrap instructions">
-      <ol>
-      <li>
-        <h2 data-en="Pair your computer and Kindle">先配对电脑和 Kindle</h2>
-        <p data-en="Move the unzipped KindleInbox-tools folder to your home folder. Make sure it contains setup.py. Run the command in Terminal and import the generated kindle-inbox.json on the reader.">把解压得到的 KindleInbox-tools 文件夹移到个人主目录，确认里面有 setup.py。在终端运行以下命令，再将生成的 kindle-inbox.json 导入阅读器。</p>
-        <div class="snippet"><pre><code id="cmd0">python3 "$HOME/KindleInbox-tools/setup.py"</code></pre><button data-copy="cmd0" data-en="Copy">复制</button></div>
-      </li>
-      <li>
-        <h2 data-en="Create a Quick Action">新建快速操作</h2>
-        <p data-en="In Automator, create a Quick Action that receives files or folders in Finder. Add Run Shell Script, set Pass input to “as arguments”, paste the command below and save as Send to Kindle.">打开「自动操作」，新建「快速操作」。工作流程接收访达中的「文件或文件夹」。添加「运行 Shell 脚本」，将「传递输入」设为「作为自变量」，粘贴以下命令。保存为「发送到 Kindle」。</p>
-        <div class="snippet"><pre><code id="cmd1">export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
-python3 "$HOME/KindleInbox-tools/kindle-push/scripts/push.py" --raw -- "$@"</code></pre><button data-copy="cmd1" data-en="Copy">复制</button></div>
-      </li>
-      <li>
-        <h2 data-en="Assign a keyboard shortcut">给它分配一个组合键</h2>
-        <p data-en="Open System Settings → Keyboard → Keyboard Shortcuts → Services → Files and Folders. Assign an unused shortcut such as ⌃⌥K to Send to Kindle. Select one or more files and press the shortcut. The last file requests automatic opening.">打开「系统设置 → 键盘 → 键盘快捷键 → 服务 → 文件和文件夹」，找到「发送到 Kindle」，设置一个空闲组合键，例如 ⌃⌥K。选中一份或多份文件按键发送。开启自动打开时，Kindle 会打开最后一份。</p>
-      </li>
-      </ol>
-      <aside>
-        <a href="https://veradroid.wenjin.jp/install" data-en="First, install VeraDroid ↗">前置步骤 · 安装 VeraDroid ↗</a>
-        <div class="scribe"><img src="../inbox.png?v=57e9b149f5" width="1440" height="1920" alt="Kindle Scribe" loading="lazy"></div>
-        <a class="button" href="https://github.com/nitpicker55555/KindleInbox/releases/latest/download/KindleInbox-tools.zip" data-en="Download desktop tools">下载电脑工具包</a>
-        <a href="https://github.com/nitpicker55555/KindleInbox#quickstart" data-en="Kindle pairing →">阅读器配对步骤 →</a>
-      </aside>
-      <p class="note" data-en="The --raw flag preserves HTML. For web links rendered as PDFs, install Chrome and Node.js 18+ and use the command line or agent skill.">命令中的 --raw 会保留 HTML 原文。想把网址排版为 PDF，可以安装 Chrome 和 Node.js 18+，通过命令行或 Agent Skill 发送。</p>
-    </div>
-  </main>
-  <footer class="wrap"><a href="../" data-en="← Kindle Inbox">← 纸上收件箱</a><a href="../#install" data-en="Downloads">安装与配对</a><a href="https://github.com/nitpicker55555/KindleInbox">GitHub</a></footer>
-</body>
+<body><a href="/apps/clipeasy/#kindle">用 ClipEasy 从 Mac 发送到 Kindle →</a></body>
 </html>
