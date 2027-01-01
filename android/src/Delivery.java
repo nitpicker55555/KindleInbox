@@ -22,6 +22,19 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 final class Delivery {
     static final String STORAGE = android.Manifest.permission.WRITE_EXTERNAL_STORAGE;
+
+    static final class Failure extends IOException {
+        final int message;
+        final String detail;
+
+        Failure(int message) { this(message, ""); }
+
+        Failure(int message, String detail) {
+            this.message = message;
+            this.detail = detail;
+        }
+    }
+
     private final Context context;
     private final SharedPreferences prefs;
     private final JSONObject config;
@@ -50,7 +63,7 @@ final class Delivery {
         String name = row.getString("name");
         if (!id.matches("[a-f0-9]{32}") || name.isEmpty() || name.contains("/") || name.contains("\\")
                 || name.equals(".") || name.equals("..") || name.equals(".partial")) {
-            throw new JSONException("文件名无效");
+            throw new JSONException(context.getString(R.string.invalid_name));
         }
         return new File(new File(root(context), id), name);
     }
@@ -66,7 +79,7 @@ final class Delivery {
             byte[] random = new byte[32];
             new SecureRandom().nextBytes(random);
             key = hex(random);
-            if (!prefs.edit().putString("key_" + server, key).commit()) throw new IOException("设备注册失败");
+            if (!prefs.edit().putString("key_" + server, key).commit()) throw new Failure(R.string.sync_registration);
         }
     }
 
@@ -79,7 +92,7 @@ final class Delivery {
 
     private HttpURLConnection connect(String path) throws IOException {
         if (server.isEmpty() || !server.equals(Pairing.current(context).optString("server"))) {
-            throw new IOException("中转设置已更改");
+            throw new Failure(R.string.sync_relay);
         }
         URL url = new URL(server + path);
         HttpURLConnection http = (HttpURLConnection) url.openConnection();
@@ -105,8 +118,8 @@ final class Delivery {
                 try (OutputStream out = http.getOutputStream()) { out.write(bytes); }
             }
             int status = http.getResponseCode();
-            if (status == 409 && path.equals("/pair")) throw new IOException("中转服务器已配对其他设备");
-            if (status != 200) throw new IOException("服务器返回 HTTP " + status);
+            if (status == 409 && path.equals("/pair")) throw new Failure(R.string.sync_pairing);
+            if (status != 200) throw new Failure(R.string.sync_http, Integer.toString(status));
             try (BufferedReader reader = new BufferedReader(new InputStreamReader(http.getInputStream(), StandardCharsets.UTF_8))) {
                 return new JSONObject(reader.readLine());
             }
@@ -140,7 +153,7 @@ final class Delivery {
             int code = http.getResponseCode();
             if (code == 200) offset = 0;
             else if (code != 206 || !("bytes " + offset + "-" + (size-1) + "/" + size).equals(http.getHeaderField("Content-Range"))) {
-                throw new IOException("下载失败 HTTP " + code);
+                throw new Failure(R.string.sync_download, Integer.toString(code));
             }
             try (InputStream in = http.getInputStream()) {
                 writeFile(id, name, part, size, offset, in, null);
@@ -153,7 +166,7 @@ final class Delivery {
     private void writeFile(String id, String name, File part, long size, long offset,
                            InputStream in, DataOutputStream local) throws IOException {
         if (size - offset > part.getParentFile().getUsableSpace() - 16 * 1024 * 1024) {
-            throw new IOException("存储空间不足");
+            throw new Failure(R.string.sync_storage);
         }
         try (FileOutputStream out = new FileOutputStream(part, offset > 0)) {
             byte[] buffer = new byte[65536];
@@ -165,7 +178,7 @@ final class Delivery {
                 int limit = (int) Math.min(buffer.length, size - offset);
                 if (local != null) limit = Math.min(limit, block - (int) (offset % block));
                 int count = in.read(buffer, 0, limit);
-                if (count < 0) throw new IOException("下载中断，稍后继续");
+                if (count < 0) throw new Failure(R.string.sync_interrupted);
                 out.write(buffer, 0, count);
                 offset += count;
                 long now = SystemClock.elapsedRealtime();
@@ -184,7 +197,7 @@ final class Delivery {
             }
             out.getFD().sync();
         }
-        if (part.length() != size) throw new IOException("文件长度不匹配");
+        if (part.length() != size) throw new Failure(R.string.sync_length);
     }
 
     private String checksum(File file) throws Exception {
@@ -204,7 +217,7 @@ final class Delivery {
         // A retry after a lost ACK must not bring back a file deleted on the Kindle.
         String removed = prefs.getString("removed_" + id, null);
         if (removed != null) {
-            if (!sha.equals(removed)) throw new IOException("文件与原任务不匹配");
+            if (!sha.equals(removed)) throw new Failure(R.string.sync_mismatch);
             if (reply != null) reply.writeBytes("exists\n");
             acknowledge(id, sha, reply);
             return;
@@ -214,7 +227,7 @@ final class Delivery {
             JSONObject saved = new JSONObject(stored);
             String original = saved.optString("original_name", saved.optString("name"));
             if (!row.getString("name").equals(original) || !sha.equals(saved.optString("sha256"))) {
-                throw new IOException("文件与原任务不匹配");
+                throw new Failure(R.string.sync_mismatch);
             }
             row.put("name", saved.getString("name"));
         } else {
@@ -222,10 +235,10 @@ final class Delivery {
         }
         File target = file(context, row);
         File folder = target.getParentFile();
-        if (!folder.isDirectory() && !folder.mkdirs()) throw new IOException("无法创建收件目录");
+        if (!folder.isDirectory() && !folder.mkdirs()) throw new Failure(R.string.sync_folder);
         File part = new File(folder, ".partial");
         if (reply != null) {
-            if (row.getLong("size") < 0 || !sha.matches("[0-9a-f]{64}")) throw new IOException("文件信息无效");
+            if (row.getLong("size") < 0 || !sha.matches("[0-9a-f]{64}")) throw new Failure(R.string.sync_metadata);
             reply.writeBytes(target.exists() ? "exists\n" : "ready\n");
         }
         if (!target.exists()) {
@@ -238,20 +251,20 @@ final class Delivery {
             DownloadProgress.update(target.getName(), 100);
             if (!sha.equals(checksum(part))) {
                 part.delete();
-                throw new IOException("传输校验失败，稍后重试");
+                throw new Failure(R.string.sync_checksum);
             }
-            if (!part.renameTo(target)) throw new IOException("无法保存文件");
+            if (!part.renameTo(target)) throw new Failure(R.string.sync_save);
         } else if (!sha.equals(checksum(target))) {
-            throw new IOException("本地文件发生变化，已保留两端的副本");
+            throw new Failure(R.string.sync_conflict);
         }
         // A lost response after a successful receipt must never reopen or duplicate an item.
         if (stored == null) {
-            row.put("saved", System.currentTimeMillis()).put("site", WebSource.label(row, target));
+            row.put("saved", System.currentTimeMillis()).put("site", WebSource.identifier(row, target));
             SharedPreferences.Editor edit = prefs.edit().putString("item_" + id, row.toString());
             if (row.getInt("auto") == 1 && prefs.getBoolean("auto", true) && Reader.supports(target)) {
                 edit.putString("pending", id);
             }
-            if (!edit.commit()) throw new IOException("收件记录写入失败");
+            if (!edit.commit()) throw new Failure(R.string.sync_record);
             PdfPages.prepare(context, target, 0);
         }
         acknowledge(id, sha, reply);
@@ -267,7 +280,7 @@ final class Delivery {
     }
 
     void sync() throws Exception {
-        if (needsStorage(context)) throw new IOException("请打开收件箱授予存储权限");
+        if (needsStorage(context)) throw new Failure(R.string.sync_permission);
         if (server.isEmpty()) return;
         if (!server.equals(prefs.getString("paired", null))) {
             request("/pair", new JSONObject().put("key", key));

@@ -5,6 +5,7 @@ import hashlib
 import os
 from pathlib import Path
 import secrets
+import shutil
 import subprocess
 import tempfile
 import zipfile
@@ -74,12 +75,16 @@ with tempfile.TemporaryDirectory() as tmp:
     classes.mkdir()
     libraries = [] if args.pad else [pdfbox(work, assets)]
     classpath = os.pathsep.join(map(str, [platform, *libraries]))
-    run(java / 'javac', '--release', '8', '-encoding', 'UTF-8', '-classpath', classpath,
-        '-d', classes, *sorted((source / 'src').glob('*.java')), *sorted((project / 'shared').glob('*.java')))
-    run(tools / 'd8', '--min-api', '24', '--lib', platform, '--output', work, *libraries, *classes.rglob('*.class'))
+    resources = shutil.copytree(project / 'res', work / 'res')
+    # Android treats Hans and Hant as different scripts. Use Chinese for both.
+    shutil.copytree(resources / 'values-zh', resources / 'values-b+zh+Hant')
     unsigned = work / 'unsigned.apk'
-    run(tools / 'aapt', 'package', '-f', '-M', manifest, '-I', platform, '-S', project / 'res',
-        '-A', assets, '-F', unsigned)
+    run(tools / 'aapt', 'package', '-f', '-m', '-M', manifest, '-I', platform, '-S', resources,
+        '-A', assets, '-F', unsigned, '--extra-packages', 'fun.puzhen.paper', '-J', work)
+    run(java / 'javac', '--release', '8', '-encoding', 'UTF-8', '-classpath', classpath,
+        '-d', classes, *work.rglob('R.java'),
+        *sorted((source / 'src').glob('*.java')), *sorted((project / 'shared').glob('*.java')))
+    run(tools / 'd8', '--min-api', '24', '--lib', platform, '--output', work, *libraries, *classes.rglob('*.class'))
     with zipfile.ZipFile(unsigned, 'a', zipfile.ZIP_DEFLATED) as apk:
         for dex in work.glob('classes*.dex'):
             apk.write(dex, dex.name, compress_type=zipfile.ZIP_DEFLATED)

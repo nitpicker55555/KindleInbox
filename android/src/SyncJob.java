@@ -50,16 +50,22 @@ public final class SyncJob extends JobService {
         if (!(context instanceof LiveInbox)) LiveInbox.start(context);
         if (!Pairing.relay(context)) return true;
         SharedPreferences prefs = Delivery.prefs(context);
-        prefs.edit().putString("status", "正在同步…").apply();
-        String status = "";
+        prefs.edit().putString("status", "sync_running").apply();
+        int message = 0;
+        String detail = "";
         try {
             new Delivery(context).sync();
         } catch (java.net.UnknownHostException | java.net.ConnectException | java.net.SocketTimeoutException e) {
-            status = "暂时连不上中转服务器，稍后自动重试";
+            message = R.string.sync_offline;
+        } catch (Delivery.Failure e) {
+            message = e.message;
+            detail = e.detail;
         } catch (Exception e) {
-            status = e.getClass() == java.io.IOException.class ? e.getMessage() : "同步失败 · " + e.getClass().getSimpleName();
+            message = R.string.sync_error;
+            detail = e.getClass().getSimpleName();
         }
-        prefs.edit().putString("status", status).apply();
+        String status = message == 0 ? "" : context.getResources().getResourceEntryName(message);
+        prefs.edit().putString("status", status).putString("status_detail", detail).apply();
         return status.isEmpty();
     }
 

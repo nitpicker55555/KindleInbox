@@ -10,13 +10,13 @@ import java.util.Locale;
 /** A portrait screen preview, independent of the reader's toolbar and ink layer. */
 final class WallpaperEditor extends Dialog {
     private enum Position {
-        LEFT("左侧居中", 0, .5f), TOP("顶部居中", .5f, 0), CENTER("正中", .5f, .5f),
-        BOTTOM("底部居中", .5f, 1), RIGHT("右侧居中", 1, .5f);
+        LEFT(R.string.align_left, 0, .5f), TOP(R.string.align_top, .5f, 0), CENTER(R.string.align_center, .5f, .5f),
+        BOTTOM(R.string.align_bottom, .5f, 1), RIGHT(R.string.align_right, 1, .5f);
 
-        final String label;
+        final int label;
         final float x, y;
 
-        Position(String label, float x, float y) {
+        Position(int label, float x, float y) {
             this.label = label;
             this.x = x;
             this.y = y;
@@ -42,25 +42,25 @@ final class WallpaperEditor extends Dialog {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Color.WHITE);
         LinearLayout header = row(root);
-        button(header, "取消", v -> dismiss());
-        TextView title = button(header, "锁屏壁纸", null);
+        button(header, getContext().getString(R.string.cancel), v -> dismiss());
+        TextView title = button(header, getContext().getString(R.string.wallpaper), null);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         title.setTextSize(19);
-        TextView save = button(header, "设为锁屏壁纸", v -> {
+        TextView save = button(header, getContext().getString(R.string.set_wallpaper), v -> {
             dismiss();
             Screensaver.set(reader, file, width, height, crop);
         });
         mark(save, true);
         root.addView(preview, new LinearLayout.LayoutParams(-1, 0, 1));
         LinearLayout size = row(root);
-        button(size, "缩小", v -> preview.zoomBy(1 / 1.15f, .5f, .5f));
+        button(size, getContext().getString(R.string.zoom_out), v -> preview.zoomBy(1 / 1.15f, .5f, .5f));
         percent = button(size, "100%", null);
-        button(size, "放大", v -> preview.zoomBy(1.15f, .5f, .5f));
-        button(size, "适应", v -> preview.resize(1));
-        button(size, "铺满", v -> preview.resize(preview.fill));
+        button(size, getContext().getString(R.string.zoom_in), v -> preview.zoomBy(1.15f, .5f, .5f));
+        button(size, getContext().getString(R.string.fit), v -> preview.resize(1));
+        button(size, getContext().getString(R.string.fill), v -> preview.resize(preview.fill));
         LinearLayout placement = row(root);
         for (Position choice : Position.values()) {
-            TextView item = button(placement, choice.label, v -> {
+            TextView item = button(placement, getContext().getString(choice.label), v -> {
                 selectPosition(choice);
                 preview.update();
             });
@@ -69,12 +69,12 @@ final class WallpaperEditor extends Dialog {
         }
         selectPosition(Position.CENTER);
         LinearLayout colors = row(root);
-        TextView hint = button(colors, "单指移动，双指缩放", null);
+        TextView hint = button(colors, getContext().getString(R.string.zoom_hint), null);
         hint.setLayoutParams(new LinearLayout.LayoutParams(0, -1, 1.6f));
         hint.setTextSize(14);
-        button(colors, "顺时针转 90°", v -> preview.rotate());
-        white = button(colors, "留白", v -> background(Color.WHITE));
-        black = button(colors, "留黑", v -> background(Color.BLACK));
+        button(colors, getContext().getString(R.string.rotate), v -> preview.rotate());
+        white = button(colors, getContext().getString(R.string.white), v -> background(Color.WHITE));
+        black = button(colors, getContext().getString(R.string.black), v -> background(Color.BLACK));
         background(Color.WHITE);
         setContentView(root);
     }
@@ -132,7 +132,7 @@ final class WallpaperEditor extends Dialog {
             super(WallpaperEditor.this.getContext());
             this.image = image;
             slop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
-            setContentDescription("锁屏裁切预览");
+            setContentDescription(getContext().getString(R.string.crop_preview));
             measureImage();
             border.setStyle(Paint.Style.STROKE);
             border.setStrokeWidth(dp(1));

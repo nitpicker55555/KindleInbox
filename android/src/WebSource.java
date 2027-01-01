@@ -1,5 +1,6 @@
 package fun.puzhen.paperinbox;
 
+import android.content.Context;
 import java.io.*;
 import java.net.*;
 import java.nio.charset.StandardCharsets;
@@ -13,15 +14,38 @@ final class WebSource {
         "(?i)\\s(rel|name|property|href|content)\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s>]+))");
     private static final Pattern SAVED = Pattern.compile("(?i)<!--\\s*saved from url=\\(\\d+\\)(https?://[^\\s>]+)");
 
-    static String label(JSONObject item, File file) {
+    static String display(Context context, JSONObject item, boolean groupBySender) {
+        String site = item.optString("site");
+        if (site.equals("@zhihu") || site.equals(context.getString(R.string.legacy_zhihu))) {
+            return context.getString(R.string.site_zhihu);
+        }
+        if (site.equals("@wechat") || site.equals(context.getString(R.string.legacy_wechat))) {
+            return context.getString(R.string.site_wechat);
+        }
+        if (site.equals("@unknown") || site.equals(context.getString(R.string.legacy_unknown_site))) {
+            if (!groupBySender) return context.getString(R.string.site_unknown);
+        } else if (!site.isEmpty()) return site;
+        return groupBySender ? sender(context, item) : "";
+    }
+
+    static String sender(Context context, JSONObject item) {
+        if (item.optBoolean("note")) return context.getString(R.string.this_kindle);
+        String sender = item.optString("source");
+        if (sender.isEmpty() || sender.equals(context.getString(R.string.legacy_unknown_device))) {
+            return context.getString(R.string.device_unknown);
+        }
+        return sender;
+    }
+
+    static String identifier(JSONObject item, File file) {
         String host = item.isNull("source_host") ? "" : item.optString("source_host");
         if (host.isEmpty()) {
             if (!HtmlPages.supports(file)) return "";
             host = archivedHost(file);
         }
-        if (host.isEmpty()) return "来源未知";
-        if (domain(host, "zhihu.com")) return "知乎";
-        if (domain(host, "weixin.qq.com") || domain(host, "wechat.com") || domain(host, "wechat.com.cn")) return "微信";
+        if (host.isEmpty()) return "@unknown";
+        if (domain(host, "zhihu.com")) return "@zhihu";
+        if (domain(host, "weixin.qq.com") || domain(host, "wechat.com") || domain(host, "wechat.com.cn")) return "@wechat";
         return host.startsWith("www.") ? host.substring(4) : host;
     }
 

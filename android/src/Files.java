@@ -33,7 +33,7 @@ public final class Files extends ContentProvider {
             context.startActivity(view);
             new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(DirectInk::fullRefresh, 750);
         } catch (ActivityNotFoundException error) {
-            Toast.makeText(context, "文件已保存，设备上缺少对应的阅读应用", Toast.LENGTH_LONG).show();
+            Toast.makeText(context, context.getString(R.string.missing_app), Toast.LENGTH_LONG).show();
         }
     }
 

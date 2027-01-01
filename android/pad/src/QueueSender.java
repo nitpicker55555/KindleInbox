@@ -38,7 +38,7 @@ final class QueueSender {
                         int count = Math.min(length, data.length);
                         file.readFully(data, 0, count);
                         out.write(data, 0, count);
-                        screen.progress("上传至中转服务器", Share.percent(file.getFilePointer(), size), 0);
+                        screen.progress(screen.getString(R.string.upload), Share.percent(file.getFilePointer(), size), 0);
                         length -= count;
                     }
                 }
@@ -65,7 +65,7 @@ final class QueueSender {
 
     boolean send(SharedDocument doc, JSONObject meta) throws Exception {
         String path = "/jobs/" + doc.id + "/";
-        screen.progress("上传至中转服务器", 0, 0);
+        screen.progress(screen.getString(R.string.upload), 0, 0);
         try (RandomAccessFile file = new RandomAccessFile(doc.file, "r")) {
             for (int attempt = 0; ; attempt++) {
                 try {
@@ -80,7 +80,7 @@ final class QueueSender {
                     }
                     if (job.isNull("ready")) throw new IOException("incomplete job");
                     boolean received = !job.isNull("received");
-                    screen.progress("上传至中转服务器", 100, received ? 100 : 0);
+                    screen.progress(screen.getString(R.string.upload), 100, received ? 100 : 0);
                     return received;
                 } catch (IOException unavailable) {
                     if (Thread.currentThread().isInterrupted() || attempt == 3) throw unavailable;

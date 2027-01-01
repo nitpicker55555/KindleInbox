@@ -182,7 +182,7 @@ final class InkStore extends SQLiteOpenHelper {
             values.put("preview", preview == null ? new byte[0] : preview);
             id = db.insertOrThrow("marks", null, values);
         } else if (db.update("marks", values, "id=?", new String[]{Long.toString(id)}) == 0) {
-            throw new android.database.SQLException("标注已删除");
+            throw new android.database.SQLException("Highlight already deleted");
         }
         return new Mark(id, mark.document, mark.page, mark.regions, mark.quote, comment);
     }
@@ -198,7 +198,7 @@ final class InkStore extends SQLiteOpenHelper {
             db.delete("marks", "document=?", new String[]{id});
             db.delete("ink", "document=?", new String[]{id});
             if (file != null && file.exists() && (!file.isFile() || !file.delete())) {
-                throw new IOException("无法删除文件");
+                throw new IOException("Cannot delete file");
             }
             db.setTransactionSuccessful();
         } finally {

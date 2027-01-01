@@ -48,7 +48,7 @@ final class DownloadProgress extends ProgressBar {
 
     String label(boolean includeName) {
         if (filename == null) return null;
-        String state = percent == 100 ? "正在校验" : "接收中 " + percent + "%";
+        String state = percent == 100 ? getContext().getString(R.string.verifying) : getContext().getString(R.string.receiving, percent);
         return includeName ? state + "  ·  " + filename : state;
     }
 }

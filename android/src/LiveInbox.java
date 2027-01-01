@@ -43,11 +43,15 @@ public final class LiveInbox extends Service {
         }
     };
 
-    @Override public void onCreate() {
-        super.onCreate();
+    @Override public void onConfigurationChanged(android.content.res.Configuration config) {
+        super.onConfigurationChanged(config);
+        showNotification();
+    }
+
+    private void showNotification() {
         Notification.Builder notification;
         if (Build.VERSION.SDK_INT >= 26) {
-            NotificationChannel channel = new NotificationChannel("inbox", "收件", NotificationManager.IMPORTANCE_LOW);
+            NotificationChannel channel = new NotificationChannel("inbox", getString(R.string.channel), NotificationManager.IMPORTANCE_LOW);
             getSystemService(NotificationManager.class).createNotificationChannel(channel);
             notification = new Notification.Builder(this, channel.getId());
         } else {
@@ -55,7 +59,13 @@ public final class LiveInbox extends Service {
         }
         PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, Inbox.class), PendingIntent.FLAG_IMMUTABLE);
         startForeground(1, notification.setSmallIcon(getApplicationInfo().icon).setContentIntent(open)
-            .setOngoing(true).setShowWhen(false).setContentTitle("纸上收件箱").setContentText("亮屏时即时收件").build());
+            .setOngoing(true).setShowWhen(false).setContentTitle(getString(R.string.app_name))
+            .setContentText(getString(R.string.notification)).build());
+    }
+
+    @Override public void onCreate() {
+        super.onCreate();
+        showNotification();
         thread.start();
         network = new Handler(thread.getLooper());
         IntentFilter filter = new IntentFilter(Intent.ACTION_SCREEN_ON);

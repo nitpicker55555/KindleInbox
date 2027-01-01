@@ -28,9 +28,7 @@ final class MarkList extends ListView {
     }
 
     private String source(InkStore.Mark mark) {
-        JSONObject item = documents.get(mark.document);
-        String site = item.optString("site");
-        return site.isEmpty() || site.equals("来源未知") ? item.optString("source", "其他文件") : site;
+        return WebSource.display(inbox, documents.get(mark.document), true);
     }
 
     int show(Map<String, JSONObject> matching) {
@@ -98,7 +96,8 @@ final class MarkList extends ListView {
             boolean first = position == 0 || !source(getItem(position - 1)).equals(group);
             row.group.setVisibility(first ? VISIBLE : GONE);
             row.group.setText(group);
-            row.title.setText(item.optString("display_name", item.optString("name")) + "    ·    第 " + (mark.page + 1) + " 页");
+            row.title.setText(inbox.getString(R.string.mark_page,
+                item.optString("display_name", item.optString("name")), mark.page + 1));
             row.comment.setText(mark.comment);
             row.comment.setVisibility(mark.comment.isEmpty() ? GONE : VISIBLE);
             // Keep only visible excerpts decoded, regardless of how many marks are saved.

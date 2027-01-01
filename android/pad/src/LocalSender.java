@@ -85,7 +85,7 @@ final class LocalSender {
                     else if (!state.equals("exists")) throw new IOException("invalid acceptance");
                     socket.setSoTimeout(90000);
                     if (!line(input).equals("saved " + doc.id)) throw new IOException("receipt mismatch");
-                    screen.progress("局域网直传", 100, 100);
+                    screen.progress(screen.getString(R.string.lan_send), 100, 100);
                     return true;
                 }
             }
@@ -105,9 +105,9 @@ final class LocalSender {
                 long previous = sent;
                 sent += count;
                 int up = Share.percent(sent, size);
-                screen.progress("局域网直传", up, Share.percent(previous, size));
+                screen.progress(screen.getString(R.string.lan_send), up, Share.percent(previous, size));
                 if (!line(input).equals(Long.toString(sent))) throw new IOException("offset mismatch");
-                screen.progress("局域网直传", up, up);
+                screen.progress(screen.getString(R.string.lan_send), up, up);
             }
         }
     }

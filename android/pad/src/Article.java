@@ -43,7 +43,7 @@ final class Article {
         this.screen = screen;
         this.kind = kind;
         this.url = url.buildUpon().scheme("https").build();
-        site = kind.equals("wechat") ? "微信" : "知乎";
+        site = kind.equals("wechat") ? screen.getString(R.string.site_wechat) : screen.getString(R.string.site_zhihu);
     }
 
     private boolean allowed(Uri address) {
@@ -70,11 +70,11 @@ final class Article {
                 }
                 @Override public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
                     if (request.isForMainFrame() && error.getErrorCode() != ERROR_UNSUPPORTED_SCHEME) {
-                        result.completeExceptionally(new Failure(site + "网页加载失败，请检查网络后重试"));
+                        result.completeExceptionally(new Failure(screen.getString(R.string.article_load_failed, site)));
                     }
                 }
                 @Override public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
-                    result.completeExceptionally(new Failure("网页加载中断，请重新分享"));
+                    result.completeExceptionally(new Failure(screen.getString(R.string.page_interrupted)));
                     return true;
                 }
             });
@@ -82,13 +82,13 @@ final class Article {
             browser.loadUrl(url.toString());
             main.postDelayed(this::extract, 350);
         } catch (RuntimeException failure) {
-            result.completeExceptionally(new Failure("无法启动系统网页组件"));
+            result.completeExceptionally(new Failure(screen.getString(R.string.webview_failed)));
         }
     }
 
     private void extract() {
         if (result.isDone() || browser == null) return;
-        if (++attempts == 16) screen.articleStatus("等待" + site + "正文，如页面提示验证请在此完成");
+        if (++attempts == 16) screen.articleStatus(screen.getString(R.string.article_waiting, site));
         String current = browser.getUrl();
         Uri address = current == null ? Uri.EMPTY : Uri.parse(current);
         if (!allowed(address) || !kind.equals(kind(address)) ||
@@ -115,13 +115,16 @@ final class Article {
             String line;
             while ((line = in.readLine()) != null) source.append(line).append('\n');
         }
-        script = source + "(" + JSONObject.quote(kind) + "," + JSONObject.quote(url.getLastPathSegment()) + ")";
-        screen.articleStatus("正在读取" + site + "正文…");
+        String byline = kind.equals("wechat") ? screen.getString(R.string.wechat_accounts) : site;
+        String locale = screen.getResources().getConfiguration().getLocales().get(0).toLanguageTag();
+        script = source + "(" + JSONObject.quote(kind) + "," + JSONObject.quote(url.getLastPathSegment())
+            + "," + JSONObject.quote(byline) + "," + JSONObject.quote(locale) + ")";
+        screen.articleStatus(screen.getString(R.string.article_reading, site));
         main.post(this::open);
         try {
             return result.get(40, TimeUnit.SECONDS);
         } catch (TimeoutException e) {
-            throw new Failure(site + "未显示正文，请确认链接可打开并完成网页验证后重试");
+            throw new Failure(screen.getString(R.string.article_unavailable, site));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new InterruptedIOException();
@@ -147,7 +150,7 @@ final class Article {
             int embedded = 0;
             for (int start = 0; start < images.length(); start += 3) {
                 if (Thread.currentThread().isInterrupted()) throw new InterruptedIOException();
-                screen.articleStatus("保存文章配图  " + (start + 1) + " / " + images.length());
+                screen.articleStatus(screen.getString(R.string.article_images, start + 1, images.length()));
                 List<Future<String>> batch = new ArrayList<>();
                 for (int i = start; i < Math.min(start + 3, images.length()); i++) {
                     String address = images.getString(i);
@@ -164,10 +167,10 @@ final class Article {
                     out.write(sections.getString(start + i + 1));
                 }
             }
-            if (embedded == 0 && article.getInt("textLength") == 0) throw new Failure("未能下载" + site + "文章配图");
+            if (embedded == 0 && article.getInt("textLength") == 0) throw new Failure(screen.getString(R.string.article_image_failed, site));
             return article.getString("title").trim();
         } catch (JSONException e) {
-            throw new Failure("未能解析" + site + "正文");
+            throw new Failure(screen.getString(R.string.article_parse_failed, site));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new InterruptedIOException();

@@ -72,7 +72,7 @@ final class SharedDocument implements AutoCloseable {
                 return;
             }
             if (TextUtils.isEmpty(html) && value.isEmpty()) throw new IOException("empty share");
-            name = "分享内容.html";
+            name = screen.getString(R.string.shared_page);
             mime = "text/html";
             if (TextUtils.isEmpty(html)) {
                 html = "<!doctype html><meta charset=utf-8><div style='white-space:pre-wrap'>"
@@ -157,7 +157,7 @@ final class SharedDocument implements AutoCloseable {
 
     private void identify() throws IOException {
         name = name == null ? "" : name.replaceAll("[\\p{Cntrl}/\\\\:]", " ").trim();
-        if (name.isEmpty() || name.startsWith(".")) name = "分享文件";
+        if (name.isEmpty() || name.startsWith(".")) name = screen.getString(R.string.shared_file);
         if (name.length() > 255) name = name.substring(0, 200) + name.substring(name.length() - 32);
         mime = mime == null ? "" : mime.split(";")[0].trim().toLowerCase(Locale.ROOT);
         byte[] header = new byte[1024];

@@ -66,32 +66,32 @@ public final class Pairing extends Activity {
         root.setPadding(dp(24), dp(16), dp(24), dp(24));
         root.setBackgroundColor(Color.WHITE);
         scroll.addView(root);
-        text(root, reader ? "收件设置" : "发送到 Kindle", 25);
-        text(root, "在电脑上运行 python3 setup.py，导入它生成的 " + filename + "。", 16);
-        button(root, "选择配对文件", () -> {
+        text(root, reader ? getString(R.string.pair_title) : getString(R.string.share_title), 25);
+        text(root, getString(R.string.pair_instructions, filename), 16);
+        button(root, getString(R.string.choose_file), () -> {
             Intent open = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
             try { startActivityForResult(open, 1); }
-            catch (ActivityNotFoundException unavailable) { status.setText("系统缺少文件选择器，请从 Download 导入"); }
+            catch (ActivityNotFoundException unavailable) { status.setText(getString(R.string.no_picker)); }
         });
         if (reader && Build.VERSION.SDK_INT <= 28) {
-            button(root, "从 Download 目录导入", () -> {
+            button(root, getString(R.string.import_download), () -> {
                 File folder = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
                 try { read(new FileInputStream(new File(folder, filename))); }
-                catch (Exception failure) { status.setText("请检查存储权限和 Download/" + filename); }
+                catch (Exception failure) { status.setText(getString(R.string.check_download, filename)); }
             });
         }
-        text(root, "中转服务器（可选）", 18);
+        text(root, getString(R.string.relay_optional), 18);
         server = new EditText(this);
         server.setSingleLine();
         server.setHint("https://relay.example.com");
         server.setText(profile.optString("server"));
         server.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_URI);
         root.addView(server, -1, -2);
-        text(root, "留空时仅局域网直传。填写自己的 HTTPS 地址后，直传失败的文件由服务器暂存，设备上线自动收取。", 15);
-        button(root, "仅使用局域网", () -> server.setText(""));
-        status = text(root, configured(this) ? "已配对 · " + (relay(this) ? "局域网优先，支持中转" : "仅局域网") : "等待导入配对文件", 16);
-        button(root, "保存设置", this::save);
-        button(root, "取消", this::finish);
+        text(root, getString(R.string.relay_hint), 15);
+        button(root, getString(R.string.use_lan), () -> server.setText(""));
+        status = text(root, configured(this) ? getString(relay(this) ? R.string.paired_relay : R.string.paired_lan) : getString(R.string.pair_waiting), 16);
+        button(root, getString(R.string.save_settings), this::save);
+        button(root, getString(R.string.cancel), this::finish);
         setContentView(scroll);
         getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN);
     }
@@ -100,7 +100,7 @@ public final class Pairing extends Activity {
         super.onActivityResult(code, result, data);
         if (code != 1 || result != RESULT_OK || data == null || data.getData() == null) return;
         try { read(getContentResolver().openInputStream(data.getData())); }
-        catch (Exception failure) { status.setText("请检查配对文件，应选择 " + filename); }
+        catch (Exception failure) { status.setText(getString(R.string.check_pair, filename)); }
     }
 
     private static RSAPublicKey publicKey(String pem) throws Exception {
@@ -133,11 +133,11 @@ public final class Pairing extends Activity {
         }
         profile = data;
         server.setText(data.optString("server"));
-        status.setText("配对文件已读取，请确认服务器地址后保存");
+        status.setText(getString(R.string.pair_loaded));
     }
 
     private void save() {
-        if (!profile.has("role")) { status.setText("请先导入 " + filename); return; }
+        if (!profile.has("role")) { status.setText(getString(R.string.pair_first, filename)); return; }
         String address = server.getText().toString().trim();
         try {
             if (!address.isEmpty()) {
@@ -148,12 +148,12 @@ public final class Pairing extends Activity {
                 address = "https://" + uri.getRawAuthority() + "/v1";
             }
             profile.put("server", address);
-        } catch (Exception invalid) { status.setText("请填写自己的 HTTPS 域名，或留空"); return; }
+        } catch (Exception invalid) { status.setText(getString(R.string.invalid_server)); return; }
         if (!prefs(this).edit().putString("profile", profile.toString()).commit()) {
-            status.setText("设置保存失败，请检查剩余空间");
+            status.setText(getString(R.string.save_failed));
             return;
         }
-        Toast.makeText(this, address.isEmpty() ? "已保存 · 仅局域网" : "已保存 · 局域网优先", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, address.isEmpty() ? getString(R.string.saved_lan) : getString(R.string.saved_relay), Toast.LENGTH_SHORT).show();
         setResult(RESULT_OK);
         finish();
     }

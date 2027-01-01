@@ -49,13 +49,13 @@ final class Screensaver {
     }
 
     static void set(Activity activity, File file, int width, int height, Crop crop) {
-        Toast.makeText(activity, "正在生成锁屏壁纸…", Toast.LENGTH_SHORT).show();
+        Toast.makeText(activity, activity.getString(R.string.wallpaper_busy), Toast.LENGTH_SHORT).show();
         worker.execute(() -> {
             try {
                 save(file, width, height, crop);
-                activity.runOnUiThread(() -> Toast.makeText(activity, "已设为锁屏壁纸，下次休眠生效", Toast.LENGTH_LONG).show());
+                activity.runOnUiThread(() -> Toast.makeText(activity, activity.getString(R.string.wallpaper_saved), Toast.LENGTH_LONG).show());
             } catch (IOException | RuntimeException | OutOfMemoryError failure) {
-                activity.runOnUiThread(() -> Toast.makeText(activity, "壁纸设置失败，请检查图片和存储权限", Toast.LENGTH_LONG).show());
+                activity.runOnUiThread(() -> Toast.makeText(activity, activity.getString(R.string.wallpaper_failed), Toast.LENGTH_LONG).show());
             }
         });
     }

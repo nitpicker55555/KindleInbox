@@ -148,7 +148,7 @@ final class PdfPages implements Closeable {
             }
         }
         int count = document.getPageCount();
-        if (count == 0) throw new IOException("PDF 没有页面");
+        if (count == 0) throw new IOException("PDF has no pages");
         int index = Math.min(requested, count - 1);
         try (PdfRenderer.Page sheet = document.openPage(index)) {
             double fit = Math.min((double) width / sheet.getWidth(), (double) height / sheet.getHeight());

@@ -25,12 +25,12 @@ final class InboxRemoval {
         if (item.optBoolean("note")) return null;
         File root = Delivery.root(context);
         if (Delivery.needsStorage(context) || root == null || !root.isDirectory()) {
-            throw new IOException("无法访问收件目录");
+            throw new IOException(context.getString(R.string.directory_access));
         }
         File file = Delivery.file(context, item);
         File folder = file.getParentFile();
         if (!folder.getCanonicalFile().equals(new File(root.getCanonicalFile(), item.getString("id")))) {
-            throw new IOException("收件目录无效");
+            throw new IOException(context.getString(R.string.invalid_directory));
         }
         return file;
     }

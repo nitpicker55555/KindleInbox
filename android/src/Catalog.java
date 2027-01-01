@@ -38,7 +38,7 @@ final class Catalog {
             try {
                 if (item.has("display_name")) names.add(item.optString("display_name"));
                 else item.put("display_name", unique(name)).put("source", sender(item));
-                item.put("site", WebSource.label(item, Delivery.file(context, item)));
+                item.put("site", WebSource.identifier(item, Delivery.file(context, item)));
                 changes.putString("item_" + item.getString("id"), item.toString());
             } catch (JSONException ignored) { }
         }
@@ -46,7 +46,7 @@ final class Catalog {
     }
 
     private String sender(JSONObject item) {
-        if (item.isNull("device_id") || item.isNull("device_name")) return "未知设备";
+        if (item.isNull("device_id") || item.isNull("device_name")) return "";
         String id = item.optString("device_id");
         String current = devices.get(id);
         if (current != null) return current;

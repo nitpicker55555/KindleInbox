@@ -61,7 +61,7 @@ public final class Reader extends Activity {
 
     void wallpaper(Bitmap bitmap) {
         if (Delivery.needsStorage(this)) {
-            Toast.makeText(this, "请回到收件箱授予存储权限", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, getString(R.string.allow_storage), Toast.LENGTH_LONG).show();
             return;
         }
         present(new WallpaperEditor(this, file, bitmap));
@@ -95,22 +95,22 @@ public final class Reader extends Activity {
         comment.setMinLines(2);
         comment.setMaxLines(6);
         comment.setGravity(Gravity.TOP);
-        comment.setHint("添加注释（可选）");
+        comment.setHint(getString(R.string.comment));
         comment.setText(mark.comment);
         comment.setSelection(comment.length());
         root.addView(comment, -1, -2);
         AlertDialog.Builder builder = new AlertDialog.Builder(this)
-            .setTitle((existing == null ? "新建标注" : "编辑标注") + "  ·  第 " + (page + 1) + " 页")
-            .setView(root).setNegativeButton("取消", null).setPositiveButton("保存", null);
-        if (existing != null) builder.setNeutralButton("删除", null);
+            .setTitle(getString(existing == null ? R.string.new_mark : R.string.edit_mark, page + 1))
+            .setView(root).setNegativeButton(getString(R.string.cancel), null).setPositiveButton(getString(R.string.save), null);
+        if (existing != null) builder.setNeutralButton(getString(R.string.delete), null);
         AlertDialog dialog = builder.create();
         dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         present(dialog);
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v ->
             changeMark(dialog, mark, excerpt, comment.getText().toString().trim(), false));
         if (existing != null) dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v ->
-            new AlertDialog.Builder(this).setMessage("删除这条标注和注释？").setNegativeButton("取消", null)
-                .setPositiveButton("删除", (d, which) -> changeMark(dialog, mark, excerpt, "", true)).show());
+            new AlertDialog.Builder(this).setMessage(getString(R.string.delete_mark)).setNegativeButton(getString(R.string.cancel), null)
+                .setPositiveButton(getString(R.string.delete), (d, which) -> changeMark(dialog, mark, excerpt, "", true)).show());
     }
 
     private void enableEditor(AlertDialog dialog, boolean enabled) {
@@ -148,7 +148,7 @@ public final class Reader extends Activity {
                 runOnUiThread(() -> {
                     if (isDestroyed()) return;
                     enableEditor(dialog, true);
-                    Toast.makeText(this, "标注修改失败，请检查剩余空间后重试", Toast.LENGTH_LONG).show();
+                    Toast.makeText(this, getString(R.string.mark_failed), Toast.LENGTH_LONG).show();
                 });
             }
         });
@@ -174,7 +174,7 @@ public final class Reader extends Activity {
         inbox.addView(back, -1, -1);
         download = new DownloadProgress(this, () -> {
             String state = download.label(false);
-            back.setText(state == null ? "收件箱" : state);
+            back.setText(state == null ? getString(R.string.inbox) : state);
         });
         int height = Math.round(10 * getResources().getDisplayMetrics().density);
         inbox.addView(download, new FrameLayout.LayoutParams(-1, height, Gravity.BOTTOM));
@@ -194,16 +194,9 @@ public final class Reader extends Activity {
     }
 
     private void updateSaveStatus() {
-        if (image.isDirect()) savedState("自动保存");
-        else if (pendingSaves == 0) savedState(image.hasInk() ? "已保存" : "");
-        else savedState("保存中");
-    }
-
-    void savedState(String message) {
-        tools.setStatus(message);
-        if (message.equals("保存失败")) {
-            Toast.makeText(this, "这次修改未保存，请检查剩余空间", Toast.LENGTH_LONG).show();
-        }
+        if (image.isDirect()) tools.setStatus(getString(R.string.autosave));
+        else if (pendingSaves == 0) tools.setStatus(image.hasInk() ? getString(R.string.saved) : "");
+        else tools.setStatus(getString(R.string.saving));
     }
 
     void persist(int index, List<InkStore.Stroke> added, List<InkStore.Stroke> removed) {
@@ -220,7 +213,7 @@ public final class Reader extends Activity {
             } catch (SQLException failure) {
                 runOnUiThread(() -> {
                     pendingSaves--;
-                    Toast.makeText(getApplicationContext(), "第 " + (index + 1) + " 页修改未保存，请检查剩余空间", Toast.LENGTH_LONG).show();
+                    Toast.makeText(getApplicationContext(), getString(R.string.page_failed, index + 1), Toast.LENGTH_LONG).show();
                     if (!isDestroyed() && !isFinishing() && page == index && !busy) show(index);
                 });
             }
@@ -260,7 +253,7 @@ public final class Reader extends Activity {
                 html = new HtmlPages(this, file);
                 sheet.addView(html, HtmlPages.WIDTH, HtmlPages.HEIGHT);
             } catch (RuntimeException unavailable) {
-                Toast.makeText(this, "设备缺少 WebView，请打开分页 PDF", Toast.LENGTH_LONG).show();
+                Toast.makeText(this, getString(R.string.no_webview), Toast.LENGTH_LONG).show();
                 finish();
                 return;
             }
@@ -270,15 +263,15 @@ public final class Reader extends Activity {
         sheet.addView(tools);
         root.addView(sheet, new LinearLayout.LayoutParams(-1, 0, 1));
         image.select(InkView.Tool.READ);
-        previous = action("上一页", v -> show(page - 1));
-        next = action("下一页", v -> show(page + 1));
-        progress = action("加载中", null);
-        TextView back = action("收件箱", v -> {
+        previous = action(getString(R.string.previous), v -> show(page - 1));
+        next = action(getString(R.string.next), v -> show(page + 1));
+        progress = action(getString(R.string.loading), null);
+        TextView back = action(getString(R.string.inbox), v -> {
             startActivity(new Intent(this, Inbox.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
             finish();
         });
         if (note) bar(root, back, previous, progress, next);
-        else bar(root, back, previous, progress, next, action("其他应用", v -> Files.open(this, id)));
+        else bar(root, back, previous, progress, next, action(getString(R.string.open_with), v -> Files.open(this, id)));
         setContentView(root);
         image.post(() -> show(page));
     }
@@ -369,7 +362,7 @@ public final class Reader extends Activity {
                 }
             } catch (OutOfMemoryError pressure) {
                 PdfPages.trim();
-                runOnUiThread(() -> previewFailed("内存不足", "内存不足，无法加载这一页，请稍后重试"));
+                runOnUiThread(() -> previewFailed(getString(R.string.memory), getString(R.string.memory_page)));
             } catch (Exception error) {
                 runOnUiThread(this::previewFailed);
             }
@@ -377,7 +370,7 @@ public final class Reader extends Activity {
     }
 
     private void previewFailed() {
-        previewFailed("预览失败", "文件已保存，请用其他应用打开");
+        previewFailed(getString(R.string.preview_failed), getString(R.string.open_elsewhere));
     }
 
     private void previewFailed(String label, String message) {
@@ -457,7 +450,7 @@ public final class Reader extends Activity {
     void exportPage() {
         if (busy || !displayed) return;
         if (Delivery.needsStorage(this)) {
-            Toast.makeText(this, "请回到收件箱授予存储权限后再导出", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, getString(R.string.export_storage), Toast.LENGTH_LONG).show();
             return;
         }
         image.finishStroke();
@@ -467,13 +460,16 @@ public final class Reader extends Activity {
             copy = image.snapshot();
         } catch (OutOfMemoryError pressure) {
             releaseMemory();
-            Toast.makeText(this, "内存不足，无法导出当前页", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, getString(R.string.export_memory), Toast.LENGTH_LONG).show();
             return;
         }
         tools.exporting(true);
-        String name = (note ? "笔记" : "批注") + "-" + id.substring(0, 8) + "-第" + (page + 1) + "页-";
+        String name = getString(R.string.export_prefix, getString(note ? R.string.note : R.string.annotation),
+            id.substring(0, 8), page + 1);
         render.execute(() -> {
-            File directory = new File(Delivery.root(this), "批注");
+            File root = Delivery.root(this);
+            File directory = new File(root, getString(R.string.legacy_export_folder));
+            if (!directory.isDirectory()) directory = new File(root, getString(R.string.annotation));
             File output = null;
             String result;
             try {
@@ -483,10 +479,10 @@ public final class Reader extends Activity {
                     if (!copy.compress(Bitmap.CompressFormat.PNG, 100, stream)) throw new IOException();
                     stream.getFD().sync();
                 }
-                result = "已导出到 " + output.getAbsolutePath();
+                result = getString(R.string.exported, output.getAbsolutePath());
             } catch (IOException | SecurityException failure) {
                 if (output != null) output.delete();
-                result = "导出失败，请检查存储权限和剩余空间";
+                result = getString(R.string.export_failed);
             } finally {
                 copy.recycle();
             }

@@ -127,6 +127,6 @@ final class LocalDelivery extends Thread {
             if (value == '\n') return new JSONObject(line.toString("UTF-8"));
             line.write(value);
         }
-        throw new IOException("文件信息过长");
+        throw new IOException(context.getString(R.string.long_header));
     }
 }

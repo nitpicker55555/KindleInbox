@@ -350,7 +350,7 @@ final class InkView extends View {
             pendingX = touchX;
             pendingY = touchY;
             reader.requestPdfText();
-            android.widget.Toast.makeText(reader, "正在定位文字，请稍候…", android.widget.Toast.LENGTH_SHORT).show();
+            android.widget.Toast.makeText(reader, reader.getString(R.string.locating), android.widget.Toast.LENGTH_SHORT).show();
         } else {
             marks.begin(background, pageX(touchX), pageY(touchY));
             invalidate();

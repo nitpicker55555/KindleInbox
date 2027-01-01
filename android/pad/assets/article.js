@@ -1,4 +1,4 @@
-(function(kind, identifier) {
+(function(kind, identifier, sourceName, locale) {
 // Only extract the requested article, never the site's surrounding feed.
 if (document.readyState === 'loading') return null;
 const text = (root, selector) => root.querySelector(selector)?.innerText.trim() || '';
@@ -22,7 +22,7 @@ if (kind === 'wechat') {
         text(item, '.ContentItem-time, .Post-time').split('\n')[0];
 }
 if (!root || !title || (!root.textContent.trim() && !root.querySelector('img'))) return null;
-if (date && !isNaN(Date.parse(date))) date = new Date(date).toLocaleDateString('zh-CN');
+if (date && !isNaN(Date.parse(date))) date = new Date(date).toLocaleDateString(locale);
 
 // Build a fresh document with only article text and semantic formatting. The
 // original CSS can hide the entire article until JavaScript has run.
@@ -42,7 +42,7 @@ doc.head.append(style);
 const header = doc.createElement('h1');
 header.textContent = title;
 const byline = doc.createElement('header');
-byline.textContent = [author, kind === 'wechat' ? '微信公众号' : '知乎', date].filter(Boolean).join(' · ');
+byline.textContent = [author, sourceName, date].filter(Boolean).join(' · ');
 doc.body.append(header, byline);
 
 const images = [];

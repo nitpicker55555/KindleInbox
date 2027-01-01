@@ -30,20 +30,20 @@ final class WritingTools extends ScrollView {
         LinearLayout column = new LinearLayout(reader);
         column.setOrientation(LinearLayout.VERTICAL);
         addView(column, new LayoutParams(-1, -2));
-        handle = button("收起", v -> toggle());
+        handle = button("", v -> toggle());
         column.addView(handle, -1, dp(42));
         tools = new LinearLayout(reader);
         tools.setOrientation(LinearLayout.VERTICAL);
         column.addView(tools, -1, -2);
         rule();
-        read = add("翻页", v -> page.select(InkView.Tool.READ));
-        pen = add("手写", v -> page.select(InkView.Tool.PEN));
-        erase = add("橡皮", v -> page.select(InkView.Tool.ERASE));
+        read = add(reader.getString(R.string.read), v -> page.select(InkView.Tool.READ));
+        pen = add(reader.getString(R.string.pen), v -> page.select(InkView.Tool.PEN));
+        erase = add(reader.getString(R.string.eraser), v -> page.select(InkView.Tool.ERASE));
         rule();
-        TextView title = button("笔宽", null);
+        TextView title = button(reader.getString(R.string.width), null);
         title.setTextSize(13);
         tools.addView(title, -1, dp(30));
-        String[] names = {"细", "标准", "粗", "特粗"};
+        int[] names = {R.string.tip_thin, R.string.tip_normal, R.string.tip_bold, R.string.tip_thick};
         for (int i = 0; i < widths.length; i++) {
             final int index = i;
             View sample = new View(reader) {
@@ -56,7 +56,7 @@ final class WritingTools extends ScrollView {
                     canvas.drawLine(dp(10), getHeight() / 2f, getWidth() - dp(10), getHeight() / 2f, line);
                 }
             };
-            sample.setContentDescription(names[i] + "笔尖");
+            sample.setContentDescription(reader.getString(names[i]));
             sample.setOnClickListener(v -> {
                 chooseWidth(index);
                 page.select(InkView.Tool.PEN);
@@ -66,14 +66,15 @@ final class WritingTools extends ScrollView {
             tools.addView(sample, -1, dp(37));
         }
         rule();
-        add("撤销", v -> page.undo());
-        export = add("导出本页", v -> reader.exportPage());
+        add(reader.getString(R.string.undo), v -> page.undo());
+        export = add(reader.getString(R.string.export_page), v -> reader.exportPage());
         export.setTextSize(13);
+        export.setContentDescription(reader.getString(R.string.export_page_hint));
         status = button("", null);
         status.setTextSize(12);
         tools.addView(status, -1, dp(30));
         chooseWidth(Delivery.prefs(reader).getInt("penWidth", 1));
-        FrameLayout.LayoutParams position = new FrameLayout.LayoutParams(dp(74), -2, Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+        FrameLayout.LayoutParams position = new FrameLayout.LayoutParams(dp(82), -2, Gravity.RIGHT | Gravity.CENTER_VERTICAL);
         position.setMargins(0, dp(6), dp(6), dp(6));
         setLayoutParams(position);
         setExpanded(!Delivery.prefs(reader).getBoolean("toolsFolded", false));
@@ -119,10 +120,10 @@ final class WritingTools extends ScrollView {
 
     private void setExpanded(boolean expanded) {
         tools.setVisibility(expanded ? VISIBLE : GONE);
-        handle.setText(expanded ? "收起  ›" : "工具");
-        handle.setContentDescription(expanded ? "收起书写工具" : "展开书写工具");
+        handle.setText(expanded ? reader.getString(R.string.hide_tools) : reader.getString(R.string.tools));
+        handle.setContentDescription(expanded ? reader.getString(R.string.collapse_tools) : reader.getString(R.string.expand_tools));
         ViewGroup.LayoutParams size = getLayoutParams();
-        size.width = dp(expanded ? 74 : 49);
+        size.width = dp(expanded ? 82 : 55);
         setLayoutParams(size);
         scrollTo(0, 0);
     }
@@ -143,7 +144,7 @@ final class WritingTools extends ScrollView {
         mark(read, tool == InkView.Tool.READ);
         mark(pen, tool == InkView.Tool.PEN);
         mark(erase, tool == InkView.Tool.ERASE);
-        String name = page.isDirect() ? "直绘笔" : "手写";
+        String name = page.isDirect() ? reader.getString(R.string.direct_pen) : reader.getString(R.string.pen);
         if (!name.contentEquals(pen.getText())) pen.setText(name);
     }
 
@@ -154,6 +155,7 @@ final class WritingTools extends ScrollView {
     void exporting(boolean busy) {
         page.syncPanel();
         export.setEnabled(!busy);
-        export.setText(busy ? "导出中" : "导出本页");
+        export.setText(busy ? reader.getString(R.string.exporting) : reader.getString(R.string.export_page));
+        export.setContentDescription(reader.getString(busy ? R.string.exporting : R.string.export_page_hint));
     }
 }

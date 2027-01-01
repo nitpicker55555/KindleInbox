@@ -8,6 +8,7 @@ import android.graphics.drawable.ShapeDrawable;
 import android.graphics.drawable.shapes.PathShape;
 import android.os.Bundle;
 import android.text.format.Formatter;
+import android.text.format.DateUtils;
 import android.view.*;
 import android.widget.*;
 import org.json.*;
@@ -31,7 +32,9 @@ public final class Inbox extends Activity implements SharedPreferences.OnSharedP
     private enum Tab { FILES, MARKS, FAVORITES }
     private Tab current = Tab.FILES;
     private final TextView[] tabs = new TextView[3];
-    private final String[] facets = {"日期", "设备", "类型", "网页来源"};
+    private final int[] facets = {R.string.by_date, R.string.by_device, R.string.by_type, R.string.by_site};
+    private final int[] allOptions = {R.string.all_dates, R.string.all_devices, R.string.all_types, R.string.all_sites};
+    private String[] restoredFilters;
     private final String[] selected = new String[facets.length];
     private final TextView[] filters = new TextView[facets.length];
     private final List<JSONObject> rows = new ArrayList<>();
@@ -119,7 +122,7 @@ public final class Inbox extends Activity implements SharedPreferences.OnSharedP
             String tab = state.getString("tab", "FILES");
             current = tab.equals("TAGS") ? Tab.FAVORITES : Tab.valueOf(tab);
             if (state.containsKey("checked")) checked.addAll(state.getStringArrayList("checked"));
-            for (int i = 0; i < selected.length; i++) selected[i] = state.getString("filter" + i);
+            restoredFilters = state.getStringArray("filterDocuments");
         }
         getWindow().setStatusBarColor(Color.WHITE);
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
@@ -127,23 +130,24 @@ public final class Inbox extends Activity implements SharedPreferences.OnSharedP
         root.setBackgroundColor(Color.WHITE);
         root.setPadding(dp(22), dp(24), dp(22), dp(14));
         LinearLayout header = line(LinearLayout.HORIZONTAL);
-        heading = label("收件箱", 27, true);
+        heading = label(getString(R.string.inbox), 27, true);
+        heading.setMaxLines(1);
         header.addView(heading, new LinearLayout.LayoutParams(0, -2, 1));
-        cancel = label("取消", 16, true);
+        cancel = label(getString(R.string.cancel), 16, true);
         cancel.setGravity(Gravity.CENTER);
         cancel.setOnClickListener(v -> cancelSelection());
         header.addView(cancel, dp(88), dp(46));
-        remove = label("删除", 16, true);
+        remove = label(getString(R.string.delete), 16, true);
         remove.setGravity(Gravity.CENTER);
         remove.setTextColor(Color.WHITE);
         remove.setBackgroundColor(Color.BLACK);
         remove.setOnClickListener(v -> confirmRemoval());
         header.addView(remove, dp(94), dp(46));
-        settings = label("设置", 16, true);
+        settings = label(getString(R.string.settings), 16, true);
         settings.setGravity(Gravity.CENTER);
         settings.setOnClickListener(v -> startActivityForResult(new Intent(this, Pairing.class), 2));
         header.addView(settings, dp(72), dp(46));
-        sync = label("立即同步", 16, true);
+        sync = label(getString(R.string.sync), 16, true);
         sync.setGravity(Gravity.CENTER);
         sync.setTextColor(Color.WHITE);
         sync.setBackgroundColor(Color.BLACK);
@@ -157,7 +161,7 @@ public final class Inbox extends Activity implements SharedPreferences.OnSharedP
         root.addView(download, -1, dp(14));
         rule(root, Color.BLACK);
         LinearLayout navigation = line(LinearLayout.HORIZONTAL);
-        String[] labels = {"文件", "标注", "收藏"};
+        String[] labels = {getString(R.string.files), getString(R.string.highlights), getString(R.string.favorites)};
         for (Tab tab : Tab.values()) {
             TextView button = label(labels[tab.ordinal()], 17, true);
             tabs[tab.ordinal()] = button;
@@ -207,7 +211,7 @@ public final class Inbox extends Activity implements SharedPreferences.OnSharedP
         root.addView(annotations, new LinearLayout.LayoutParams(-1, 0, 1));
         rule(root, Color.BLACK);
         Switch auto = new Switch(this);
-        auto.setText("自动打开新收到的文档");
+        auto.setText(getString(R.string.auto_open));
         auto.setTextColor(Color.BLACK);
         auto.setTextSize(16);
         auto.setChecked(prefs.getBoolean("auto", true));
@@ -225,7 +229,18 @@ public final class Inbox extends Activity implements SharedPreferences.OnSharedP
         super.onSaveInstanceState(state);
         state.putString("tab", current.name());
         if (!deleting) state.putStringArrayList("checked", new ArrayList<>(checked));
-        for (int i = 0; i < selected.length; i++) state.putString("filter" + i, selected[i]);
+        // A language change recreates the activity with different filter labels.
+        String[] documents = new String[selected.length];
+        for (int i = 0; i < selected.length; i++) {
+            if (selected[i] == null) continue;
+            for (JSONObject item : rows) {
+                if (selected[i].equals(value(item, i))) {
+                    documents[i] = item.optString("id");
+                    break;
+                }
+            }
+        }
+        state.putStringArray("filterDocuments", documents);
     }
 
     @Override protected void onDestroy() {
@@ -254,7 +269,7 @@ public final class Inbox extends Activity implements SharedPreferences.OnSharedP
 
     @Override public void onRequestPermissionsResult(int code, String[] perms, int[] grants) {
         if (!Delivery.needsStorage(this)) refresh();
-        else status.setText("允许存储权限后，点立即同步");
+        else status.setText(getString(R.string.storage_sync));
     }
 
     @Override protected void onResume() {
@@ -292,7 +307,7 @@ public final class Inbox extends Activity implements SharedPreferences.OnSharedP
 
     private void updateStatus() {
         if (!Pairing.configured(this)) {
-            status.setText("请先在设置中导入 kindle-inbox.json");
+            status.setText(getString(R.string.pair_needed));
             sync.setEnabled(false);
             return;
         }
@@ -303,27 +318,33 @@ public final class Inbox extends Activity implements SharedPreferences.OnSharedP
             return;
         }
         if (!Pairing.relay(this)) {
-            status.setText("仅局域网直传 · 请保持亮屏并连接同一网络");
+            status.setText(getString(R.string.lan_only));
             sync.setEnabled(true);
             return;
         }
-        String message = prefs.getString("status", "");
-        long last = prefs.getLong("last", 0);
-        if (message.isEmpty()) {
-            String label = LiveInbox.active ? "即时收件  ·  最近同步  " : "最近同步  ";
-            message = last == 0 ? "等待连接中转服务器" : label + date(last);
+        String state = prefs.getString("status", "");
+        sync.setEnabled(!state.equals("sync_running"));
+        if (!state.isEmpty()) {
+            // Builds before localization stored raw text here. Never use it as a UI label.
+            int id = state.startsWith("sync_")
+                ? getResources().getIdentifier(state, "string", getPackageName()) : 0;
+            status.setText(id == 0 ? getString(R.string.sync_retry) : getString(id, prefs.getString("status_detail", "")));
+            return;
         }
-        status.setText(message);
-        sync.setEnabled(!message.equals("正在同步…"));
+        long last = prefs.getLong("last", 0);
+        status.setText(last == 0 ? getString(R.string.connecting)
+            : getString(LiveInbox.active ? R.string.live_sync : R.string.last_sync, date(last)));
     }
 
     private String date(long millis) {
-        return new java.text.SimpleDateFormat("MM月dd日  HH:mm", Locale.CHINA).format(new Date(millis));
+        return DateUtils.formatDateTime(this, millis,
+            DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_SHOW_TIME
+            | DateUtils.FORMAT_ABBREV_MONTH);
     }
 
     private void fillList() {
         rows.clear();
-        java.text.DateFormat day = new java.text.SimpleDateFormat("yyyy-MM-dd", Locale.CHINA);
+        java.text.DateFormat day = new java.text.SimpleDateFormat("yyyy-MM-dd", Locale.ROOT);
         String now = day.format(new Date());
         if (!now.equals(today)) expanded.clear();
         today = now;
@@ -336,6 +357,14 @@ public final class Inbox extends Activity implements SharedPreferences.OnSharedP
             } catch (JSONException ignored) { }
         }
         Collections.sort(rows, (a, b) -> Long.compare(b.optLong("saved"), a.optLong("saved")));
+        if (restoredFilters != null) {
+            for (JSONObject item : rows) {
+                for (int i = 0; i < selected.length; i++) {
+                    if (item.optString("id").equals(restoredFilters[i])) selected[i] = value(item, i);
+                }
+            }
+            restoredFilters = null;
+        }
         if (!checked.isEmpty() && !deleting) {
             Set<String> present = new HashSet<>();
             for (JSONObject item : rows) present.add(item.optString("id"));
@@ -351,15 +380,15 @@ public final class Inbox extends Activity implements SharedPreferences.OnSharedP
     private String value(JSONObject item, int index) {
         boolean note = item.optBoolean("note");
         if (index == 0) return item.optString("day");
-        if (index == 1) return note ? "Kindle 本机" : item.optString("source");
-        if (index == 3) return item.optString("site");
-        if (note) return "笔记";
+        if (index == 1) return WebSource.sender(this, item);
+        if (index == 3) return WebSource.display(this, item, false);
+        if (note) return getString(R.string.note);
         String name = item.optString("name");
         File file = new File(name);
-        if (Reader.isPicture(file)) return "图片";
-        if (HtmlPages.supports(file)) return "网页";
+        if (Reader.isPicture(file)) return getString(R.string.image);
+        if (HtmlPages.supports(file)) return getString(R.string.webpage);
         int dot = name.lastIndexOf('.');
-        return dot > 0 && name.length() - dot <= 8 ? name.substring(dot + 1).toUpperCase(Locale.ROOT) : "其他";
+        return dot > 0 && name.length() - dot <= 8 ? name.substring(dot + 1).toUpperCase(Locale.ROOT) : getString(R.string.other);
     }
 
     private void selectFilter(int index) {
@@ -367,15 +396,15 @@ public final class Inbox extends Activity implements SharedPreferences.OnSharedP
         for (JSONObject item : rows) options.add(value(item, index));
         options.remove("");
         List<String> labels = new ArrayList<>(options);
-        labels.add(0, "全部" + facets[index]);
-        new android.app.AlertDialog.Builder(this).setTitle("按" + facets[index] + "筛选")
+        labels.add(0, getString(allOptions[index]));
+        new android.app.AlertDialog.Builder(this).setTitle(getString(R.string.filter_title, getString(facets[index])))
             .setSingleChoiceItems(labels.toArray(new String[0]), Math.max(0, labels.indexOf(selected[index])),
                 (dialog, position) -> {
                     selected[index] = position == 0 ? null : labels.get(position);
                     if (index == 0) expanded.clear();
                     dialog.dismiss();
                     showRows();
-                }).setNegativeButton("取消", null).show();
+                }).setNegativeButton(getString(R.string.cancel), null).show();
     }
 
     private void select(TextView view, boolean selected) {
@@ -386,12 +415,13 @@ public final class Inbox extends Activity implements SharedPreferences.OnSharedP
 
     private void selectionHeader() {
         boolean selecting = !checked.isEmpty();
-        heading.setText(selecting ? "已选 " + checked.size() + " 项" : "收件箱");
+        heading.setTextSize(selecting ? 18 : 27);
+        heading.setText(selecting ? getString(R.string.selection, checked.size()) : getString(R.string.inbox));
         sync.setVisibility(selecting ? View.GONE : View.VISIBLE);
         settings.setVisibility(selecting ? View.GONE : View.VISIBLE);
         cancel.setVisibility(selecting ? View.VISIBLE : View.GONE);
         remove.setVisibility(selecting ? View.VISIBLE : View.GONE);
-        remove.setText(deleting ? "删除中…" : "删除");
+        remove.setText(deleting ? getString(R.string.deleting) : getString(R.string.delete));
         remove.setEnabled(!deleting);
         cancel.setEnabled(!deleting);
         for (TextView tab : tabs) tab.setEnabled(!selecting);
@@ -421,17 +451,19 @@ public final class Inbox extends Activity implements SharedPreferences.OnSharedP
         if (checked.isEmpty() || deleting) return;
         Set<String> ids = new LinkedHashSet<>(checked);
         new android.app.AlertDialog.Builder(this)
-            .setTitle("删除选中的 " + ids.size() + " 项？")
-            .setMessage("将从这台 Kindle 删除所选文件及其手写笔迹、标注和注释。删除后无法恢复。")
-            .setNegativeButton("取消", null)
-            .setPositiveButton("删除", (dialog, which) -> {
+            .setTitle(getResources().getQuantityString(R.plurals.delete_selection, ids.size(), ids.size()))
+            .setMessage(getString(R.string.delete_warning))
+            .setNegativeButton(getString(R.string.cancel), null)
+            .setPositiveButton(getString(R.string.delete), (dialog, which) -> {
                 deleting = true;
                 selectionHeader();
                 Context app = getApplicationContext();
                 InkStore.worker.execute(() -> {
                     int failed = InboxRemoval.remove(app, ids);
                     runOnUiThread(() -> {
-                        String message = failed == 0 ? "已删除 " + ids.size() + " 项" : failed + " 项删除失败，请重试";
+                        String message = failed == 0
+                            ? getResources().getQuantityString(R.plurals.deleted, ids.size(), ids.size())
+                            : getResources().getQuantityString(R.plurals.delete_failed, failed, failed);
                         Toast.makeText(app, message, Toast.LENGTH_SHORT).show();
                         if (isDestroyed() || isFinishing()) return;
                         deleting = false;
@@ -452,8 +484,8 @@ public final class Inbox extends Activity implements SharedPreferences.OnSharedP
 
     private void favoriteState(TextView button, boolean active) {
         button.setSelected(active);
-        button.setText(active ? "已收藏" : "收藏");
-        button.setContentDescription(active ? "取消收藏" : "收藏");
+        button.setText(active ? getString(R.string.favorited) : getString(R.string.favorite));
+        button.setContentDescription(active ? getString(R.string.unfavorite) : getString(R.string.favorite));
         Path path = new Path();
         for (int i = 0; i < 10; i++) {
             double angle = i * Math.PI / 5 - Math.PI / 2;
@@ -473,6 +505,10 @@ public final class Inbox extends Activity implements SharedPreferences.OnSharedP
         button.setCompoundDrawables(null, star, null, null);
     }
 
+    private String itemCount(int count) {
+        return getResources().getQuantityString(R.plurals.items, count, count);
+    }
+
     private void showRows() {
         selectionHeader();
         list.removeAllViews();
@@ -482,7 +518,7 @@ public final class Inbox extends Activity implements SharedPreferences.OnSharedP
         for (int i = 0; i < filters.length; i++) {
             filtered |= selected[i] != null;
             TextView filter = filters[i];
-            filter.setText(selected[i] == null ? facets[i] : selected[i]);
+            filter.setText(selected[i] == null ? getString(facets[i]) : selected[i]);
             boolean active = selected[i] != null;
             filter.setTextColor(active ? Color.WHITE : Color.BLACK);
             ((View) filter.getParent()).setBackgroundColor(active ? Color.BLACK : Color.WHITE);
@@ -505,13 +541,13 @@ public final class Inbox extends Activity implements SharedPreferences.OnSharedP
         int matches = reviewing ? annotations.show(matching) : matching.size();
         annotations.setVisibility(reviewing && matches > 0 ? View.VISIBLE : View.GONE);
         scroll.setVisibility(reviewing && matches > 0 ? View.GONE : View.VISIBLE);
-        summary.setText(filtered ? "清除筛选" : matches + " 项");
+        summary.setText(filtered ? getString(R.string.clear_filters) : itemCount(matches));
         summary.setEnabled(filtered && checked.isEmpty());
         if (matches == 0) {
-            String hint = "从电脑或平板发送的文件会显示在这里";
-            if (reviewing) hint = "打开 PDF 或网页，长按一行文字，拖动可调整标注范围";
-            if (favorites) hint = "点文件右侧的星标即可收藏";
-            TextView empty = label(filtered ? "没有符合条件的记录" : hint, 17, false);
+            String hint = getString(R.string.files_empty);
+            if (reviewing) hint = getString(R.string.marks_empty);
+            if (favorites) hint = getString(R.string.favorites_empty);
+            TextView empty = label(filtered ? getString(R.string.no_matches) : hint, 17, false);
             empty.setGravity(Gravity.CENTER);
             list.addView(empty, -1, dp(160));
         }
@@ -519,7 +555,8 @@ public final class Inbox extends Activity implements SharedPreferences.OnSharedP
         for (Map.Entry<String, List<JSONObject>> group : groups.entrySet()) {
             String day = group.getKey();
             boolean open = expanded.getOrDefault(day, favorites || day.equals(today) || selected[0] != null);
-            String title = (day.equals(today) ? "今天  ·  " : "") + day + "    " + group.getValue().size() + " 项";
+            String title = (day.equals(today) ? getString(R.string.today, day) : day)
+                + "    " + itemCount(group.getValue().size());
             TextView header = label(title, 15, true);
             header.setCompoundDrawablePadding(dp(10));
             header.setCompoundDrawables(arrow(open, Color.BLACK), null, null, null);
@@ -542,8 +579,8 @@ public final class Inbox extends Activity implements SharedPreferences.OnSharedP
         LinearLayout row = line(LinearLayout.HORIZONTAL);
         row.setPadding(0, dp(15), 0, dp(15));
         boolean note = item.optBoolean("note");
-        String kind = ext.length() <= 4 && name.contains(".") ? ext : "文件";
-        TextView type = label(note ? "笔记" : kind, 13, true);
+        String kind = ext.length() <= 4 && name.contains(".") ? ext : getString(R.string.file);
+        TextView type = label(note ? getString(R.string.note) : kind, 13, true);
         GradientDrawable border = new GradientDrawable();
         border.setStroke(dp(1), Color.BLACK);
         type.setBackground(border);
@@ -555,13 +592,14 @@ public final class Inbox extends Activity implements SharedPreferences.OnSharedP
         if (annotated.contains(id)) {
             title.setCompoundDrawables(penIcon(), null, null, null);
             title.setCompoundDrawablePadding(dp(6));
-            title.setContentDescription(name + "，有笔迹或标注");
+            title.setContentDescription(getString(R.string.has_ink, name));
         }
         title.setMaxLines(2);
         title.setEllipsize(android.text.TextUtils.TruncateAt.END);
         info.addView(title);
-        String time = new java.text.SimpleDateFormat("HH:mm", Locale.CHINA).format(new Date(item.optLong("saved")));
-        String size = note ? prefs.getInt("pages_" + id, 1) + " 页" :
+        String time = android.text.format.DateFormat.getTimeFormat(this).format(new Date(item.optLong("saved")));
+        int pages = note ? prefs.getInt("pages_" + id, 1) : 0;
+        String size = note ? getResources().getQuantityString(R.plurals.pages, pages, pages) :
             Formatter.formatShortFileSize(this, item.optLong("size"));
         String site = value(item, 3);
         String description = (site.isEmpty() ? "" : site + "    ·    ")
@@ -597,7 +635,7 @@ public final class Inbox extends Activity implements SharedPreferences.OnSharedP
             if (current == Tab.FAVORITES) showRows();
             else favoriteState(favorite, active);
         });
-        row.addView(favorite, dp(64), dp(52));
+        row.addView(favorite, dp(74), dp(52));
         TextView open = label("", 15, false);
         open.setCompoundDrawables(arrow(false, Color.BLACK), null, null, null);
         row.addView(open, dp(16), dp(24));

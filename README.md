@@ -1,5 +1,9 @@
 # 纸上收件箱 · Kindle Inbox
 
+纸上收件箱和「发送到 Kindle」跟随 Android 系统语言，支持简体中文和英语。
+
+Kindle Inbox and Send to Kindle follow your Android language preferences. English and Simplified Chinese are available. To pair, open Settings → Choose pairing file, import the file created by setup.py and tap Save settings.
+
 在电脑或手机上分享网页、PDF 和图片，用装有 VeraDroid 的 Kindle 横向翻页、手写和标注。
 
 [产品页面](https://puzhen.fun/kindle/) · [下载最新版](https://github.com/nitpicker55555/KindleInbox/releases/latest) · [Android 分享](docs/android.md) · [iPhone / iPad 快捷指令](docs/ios.md) · [自建中转](docs/relay.md)

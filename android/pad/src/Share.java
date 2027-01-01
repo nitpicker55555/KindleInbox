@@ -61,16 +61,16 @@ public final class Share extends Activity {
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(24), dp(20), dp(24), dp(12));
-        label("发送到 Kindle", 22, 0).setTypeface(Typeface.DEFAULT_BOLD);
-        filename = label("正在读取分享内容…", 16, 10);
+        label(getString(R.string.share_title), 22, 0).setTypeface(Typeface.DEFAULT_BOLD);
+        filename = label(getString(R.string.share_reading), 16, 10);
         filename.setMaxLines(2);
-        sending = label("发送", 14, 16);
+        sending = label(getString(R.string.send), 14, 16);
         upload = bar();
-        receiving = label("Kindle 接收", 14, 12);
+        receiving = label(getString(R.string.receive), 14, 12);
         receipt = bar();
         status = label("", 14, 12);
         close = new Button(this);
-        close.setText("关闭");
+        close.setText(getString(R.string.close));
         close.setOnClickListener(v -> finish());
         close.setVisibility(View.GONE);
         LinearLayout.LayoutParams buttons = new LinearLayout.LayoutParams(-2, -2);
@@ -107,14 +107,14 @@ public final class Share extends Activity {
     void progress(String route, int up, int down) {
         runOnUiThread(() -> {
             sending.setText(route + "    " + up + "%");
-            receiving.setText("Kindle 接收    " + down + "%");
+            receiving.setText(getString(R.string.kindle_progress, down));
             upload.setProgress(up);
             receipt.setProgress(down);
         });
     }
 
     private void sendAll() {
-        String failure = "请打开「发送到 Kindle」导入 kindle-share.json";
+        String failure = getString(R.string.share_pair);
         int done = 0;
         try {
             if (!Pairing.configured(this)) { finishWith(failure); return; }
@@ -122,19 +122,19 @@ public final class Share extends Activity {
             QueueSender queue = pairing.optString("server").isEmpty() ? null : new QueueSender(pairing, this);
             String deviceId = identity(this);
             Intent intent = getIntent();
-            failure = "无法读取分享内容";
+            failure = getString(R.string.share_unreadable);
             List<Uri> items = SharedDocument.attachments(intent);
             total = Math.max(1, items.size());
             for (int i = 0; i < total; i++) {
                 if (Thread.currentThread().isInterrupted()) return;
-                failure = "读取失败，请检查文件或链接";
+                failure = getString(R.string.share_failed);
                 try (SharedDocument doc = new SharedDocument(this)) {
                     doc.read(getContentResolver(), items.isEmpty() ? null : items.get(i), intent);
                     JSONObject meta = doc.metadata(deviceId, i == total - 1);
                     String title = (total == 1 ? "" : (i + 1) + "/" + total + "  ") + meta.getString("name");
                     runOnUiThread(() -> filename.setText(title));
-                    progress("正在查找同网设备", 0, 0);
-                    failure = "发送失败，请检查网络连接";
+                    progress(getString(R.string.discovery), 0, 0);
+                    failure = getString(R.string.check_network);
                     boolean direct;
                     try {
                         direct = new LocalSender(pairing).send(doc, meta, this);
@@ -144,7 +144,7 @@ public final class Share extends Activity {
                     if (Thread.currentThread().isInterrupted()) return;
                     if (!direct) {
                         if (queue == null) {
-                            failure = "仅局域网模式，请确认 Kindle 已亮屏、已配对且连接同一 Wi-Fi";
+                            failure = getString(R.string.lan_tip);
                             throw new IOException();
                         }
                         if (!queue.send(doc, meta)) pending.add(doc.id);
@@ -154,14 +154,14 @@ public final class Share extends Activity {
             }
             if (!pending.isEmpty()) waitForReceipt(queue);
             if (pending.isEmpty()) {
-                finishWith(total == 1 ? "Kindle 已签收" : total + " 份文件均已签收");
+                finishWith(total == 1 ? getString(R.string.received) : getString(R.string.all_received, total));
             }
         } catch (Exception error) {
             if (error instanceof Article.Failure) failure = error.getMessage();
-            else if (error instanceof java.net.SocketTimeoutException) failure += "（连接超时）";
-            else if (error instanceof javax.net.ssl.SSLException) failure += "（安全连接失败）";
-            else if (error instanceof java.net.UnknownHostException) failure += "（域名解析失败）";
-            finishWith(done == 0 ? failure : "已发送 " + done + " 份，" + failure);
+            else if (error instanceof java.net.SocketTimeoutException) failure += getString(R.string.timeout);
+            else if (error instanceof javax.net.ssl.SSLException) failure += getString(R.string.tls);
+            else if (error instanceof java.net.UnknownHostException) failure += getString(R.string.dns);
+            finishWith(done == 0 ? failure : getString(R.string.partial, done, failure));
         }
     }
 
@@ -174,7 +174,7 @@ public final class Share extends Activity {
     }
 
     private void waitForReceipt(QueueSender queue) throws InterruptedException {
-        finishWith("已存入中转队列，Kindle 联网后自动接收");
+        finishWith(getString(R.string.queued));
         long deadline = SystemClock.elapsedRealtime() + 60000;
         while (!pending.isEmpty() && !Thread.currentThread().isInterrupted() && SystemClock.elapsedRealtime() < deadline) {
             int partial = 0;
@@ -186,7 +186,7 @@ public final class Share extends Activity {
                 Thread.sleep(1200);
                 continue;
             }
-            progress("发送完成", 100, ((total - pending.size()) * 100 + partial) / total);
+            progress(getString(R.string.sent), 100, ((total - pending.size()) * 100 + partial) / total);
             if (!pending.isEmpty()) Thread.sleep(partial > 0 ? 700 : 1200);
         }
     }

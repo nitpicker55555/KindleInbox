@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Literal values persisted by older builds. Never translate these identifiers. -->
+    <string name="legacy_zhihu" translatable="false">知乎</string>
+    <string name="legacy_wechat" translatable="false">微信</string>
+    <string name="legacy_unknown_site" translatable="false">来源未知</string>
+    <string name="legacy_unknown_device" translatable="false">未知设备</string>
+    <string name="legacy_export_folder" translatable="false">批注</string>
+</resources>
