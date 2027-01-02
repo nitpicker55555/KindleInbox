@@ -74,7 +74,8 @@ final class InboxRemoval {
                             try { file.getParentFile().delete(); } catch (SecurityException ignored) { }
                         }
                         finish.remove("item_" + id).remove("favorite_" + id).remove("tags_" + id)
-                            .remove("page_" + id).remove("pages_" + id);
+                            .remove("page_" + id).remove("pages_" + id)
+                            .remove("read_at_" + id).remove("read_ms_" + id);
                         if (id.equals(prefs.getString("pending", null))) finish.remove("pending");
                     } catch (IOException | SecurityException | JSONException | SQLException failure) {
                         finish.remove("removed_" + id);

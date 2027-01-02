@@ -146,7 +146,7 @@ def prepare(value, folder, raw):
     return page, name, final_host
 
 
-def upload(file, name, auto, ident, progress=False, direct=True, source_host=None):
+def upload(file, name, auto, ident, progress=False, direct=True, source_host=None, allow_queue=True):
     sha = hashlib.sha256()
     with file.open('rb') as src:
         for block in iter(lambda: src.read(CHUNK), b''):
@@ -179,7 +179,7 @@ def upload(file, name, auto, ident, progress=False, direct=True, source_host=Non
         def report(sent):
             print(json.dumps({'id': ident, 'size': size, 'sent': offset + sent}), flush=True)
 
-        if not ENDPOINT:
+        if not allow_queue or not ENDPOINT:
             raise ValueError('仅局域网模式。请保持阅读器亮屏并在同一网络内，检查配对设置。')
         endpoint = ENDPOINT
         attempt = 0

@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Dialog;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.database.SQLException;
 import android.graphics.*;
 import android.os.*;
@@ -32,6 +33,8 @@ public final class Reader extends Activity {
     private String id;
     private boolean note, displayed;
     private int page, count = 1;
+    private long readingSince = -1;
+    private final Runnable checkpoint = () -> saveReading(true);
     private int pendingSaves;
     private boolean busy;
     private Dialog editor;
@@ -282,10 +285,12 @@ public final class Reader extends Activity {
             visible = this;
             image.setActive(true);
             download.resume();
+            if (displayed) saveReading(true);
         }
     }
 
     @Override protected void onPause() {
+        if (readingSince >= 0) saveReading(false);
         if (download != null) download.pause();
         if (image != null) {
             image.setActive(false);
@@ -293,6 +298,23 @@ public final class Reader extends Activity {
         }
         if (visible == this) visible = null;
         super.onPause();
+    }
+
+    // Start only after the first successful render. Uptime excludes deep sleep.
+    private void saveReading(boolean keepReading) {
+        image.removeCallbacks(checkpoint);
+        SharedPreferences prefs = Delivery.prefs(this);
+        if (!prefs.contains("item_" + id)) {
+            readingSince = -1;
+            return;
+        }
+        long now = SystemClock.uptimeMillis();
+        long elapsed = readingSince < 0 ? 0 : now - readingSince;
+        readingSince = keepReading ? now : -1;
+        prefs.edit().putInt("page_" + id, page).putInt("pages_" + id, count)
+            .putLong("read_at_" + id, System.currentTimeMillis())
+            .putLong("read_ms_" + id, prefs.getLong("read_ms_" + id, 0) + elapsed).apply();
+        if (keepReading) image.postDelayed(checkpoint, 60_000L);
     }
 
     @Override protected void onStop() {
@@ -414,7 +436,7 @@ public final class Reader extends Activity {
             previous.setVisibility(page > 0 ? View.VISIBLE : View.INVISIBLE);
             next.setVisibility(page + 1 < pages ? View.VISIBLE : View.INVISIBLE);
             progress.setText((page + 1) + " / " + pages);
-            Delivery.prefs(this).edit().putInt("page_" + id, page).apply();
+            if (visible == this) saveReading(true);
             busy = false;
             textGeneration++;
             if (textJob != null) textJob.cancel(false);

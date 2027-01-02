@@ -4,12 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>iPhone / iPad 一键分享 · 纸上收件箱</title>
-  <meta name="description" content="先用「快捷指令」把入口放进共享菜单。以后在「照片」或「文件」里选好内容，点「共享 → 发送到 Kindle」。">
+  <meta name="description" content="手机和 Kindle 同网扫码直传，或添加已签名的快捷指令，通过局域网电脑或自建中转发送。">
   <link rel="canonical" href="https://puzhen.fun/kindle/ios/">
   <link rel="icon" href="../icon.png?v=a2f50e385d">
   <script>try { document.documentElement.dataset.theme = localStorage.getItem('fv-theme') || 'light' } catch {}</script>
   <link rel="stylesheet" href="../scribe.css?v=3cb1ab282d">
   <link rel="stylesheet" href="../main.css?v=df7136a9e5">
+  <link rel="stylesheet" href="guide.css?v=0fff57d5ba">
+  <script src="zh.js?v=ee83bb1995" defer></script>
+  <script src="en.js?v=3dce6959ba" defer></script>
+  <script src="guide.js?v=dd29cf3d5c" defer></script>
   <script src="../main.js?v=e71031c3da" defer></script>
 </head>
 <body class="guide">
@@ -22,32 +26,48 @@
     <section class="hero">
       <div class="wrap">
         <p class="eyebrow">iPhone / iPad</p>
-        <h1><span data-en="Share to Kindle">在共享菜单中，</span><br><em data-en="from iOS.">发到 Kindle。</em></h1>
-        <p class="lead" data-en="Set up a Shortcut once, then pick Send to Kindle from the share sheet in Photos or Files.">先用「快捷指令」把入口放进共享菜单。以后在「照片」或「文件」里选好内容，点「共享 → 发送到 Kindle」。</p>
+        <h1><span data-en="Share to ">从手机发到 </span><em>Kindle</em></h1>
+        <p class="lead" data-ios="intro"></p>
+        <div class="routes">
+          <article>
+            <h3 data-ios="direct"></h3><p data-ios="directInfo"></p>
+            <a class="button outline" href="#direct" data-ios="directButton">扫码直传</a>
+          </article>
+          <article>
+            <h3 data-ios="local"></h3><p data-ios="localInfo"></p>
+            <a class="button" href="https://puzhen.fun/kindle/ios/Kindle-LAN.shortcut" download="Kindle-LAN.shortcut" data-ios="localButton">Kindle-LAN.shortcut</a>
+          </article>
+          <article>
+            <h3 data-ios="remote"></h3><p data-ios="remoteInfo"></p>
+            <a class="button" href="https://puzhen.fun/kindle/ios/Kindle-Relay.shortcut" download="Kindle-Relay.shortcut" data-ios="remoteButton">Kindle-Relay.shortcut</a>
+          </article>
+        </div>
+        <p class="install" data-ios="install"></p>
       </div>
     </section>
     <div class="wrap instructions">
       <ol>
-      <li>
-        <h2 data-en="Choose a delivery method">选一条发送路径</h2>
-        <p data-en="Use your own HTTPS relay to queue a file while away. For local delivery, the Shortcut sends it over SSH to a paired Mac or Linux computer on the same network as your Kindle.">已有自己的 HTTPS 中转，可以从外面发，等 Kindle 上线收取。只用局域网的话，让 iPhone、电脑和 Kindle 连在同一网络，通过 SSH 把文件交给已配对的电脑直传。</p>
-      </li>
-      <li>
-        <h2 data-en="Add the Shortcut to the share sheet">把快捷指令放进共享菜单</h2>
-        <p data-en="Create a shortcut called Send to Kindle. Under Details, turn on Show in Share Sheet and accept files or PDFs. Follow the instructions below to set up Get Contents of URL or Run Script over SSH.">在「快捷指令」中新建「发送到 Kindle」，在详细信息中开启「在共享表单中显示」。接收类型选文件或 PDF。按下方教程配置「获取 URL 内容」或「通过 SSH 运行脚本」。</p>
-      </li>
-      <li>
-        <h2 data-en="Send a photo or an article">发一张图，或一篇文章</h2>
-        <p data-en="Send one PDF, JPEG or PNG at a time. For HEIC, add Convert Image and choose JPEG. For Safari, pass the output of Make PDF to the sending action.">每次选择一份 PDF、JPEG 或 PNG。相册里的 HEIC 先用「转换图像」转成 JPEG。分享 Safari 网页时，用「制作 PDF」把网页转成文件，再传给发送操作。</p>
-      </li>
+        <li id="direct">
+          <h2 data-ios="directTitle"></h2>
+          <p data-ios="directStep1"></p><p data-ios="directStep2"></p><p data-ios="directStep3"></p>
+          <a href="https://veradroid.wenjin.jp/install" data-en="Install VeraDroid ↗">安装 VeraDroid ↗</a>
+        </li>
+        <li id="lan">
+          <h2 data-ios="localTitle"></h2>
+          <p data-ios="localStep1"></p><p data-ios="localStep2"></p><p data-ios="localStep3"></p>
+          <a href="https://github.com/nitpicker55555/KindleInbox#quickstart" data-ios="pairing"></a>
+        </li>
+        <li id="relay">
+          <h2 data-ios="remoteTitle"></h2>
+          <p data-ios="remoteStep1"></p><p data-ios="remoteStep2"></p>
+          <a href="https://github.com/nitpicker55555/KindleInbox/blob/main/docs/relay.md" data-ios="relay"></a>
+        </li>
       </ol>
       <aside>
-        <a href="https://veradroid.wenjin.jp/install" data-en="First, install VeraDroid ↗">前置步骤 · 安装 VeraDroid ↗</a>
-        <div class="scribe"><img src="../editor.jpg?v=cf5de0f411" width="1440" height="1920" alt="Kindle Scribe" loading="lazy"></div>
-        <a class="button" href="https://github.com/nitpicker55555/KindleInbox/blob/main/docs/ios.md" data-en="Shortcut instructions">查看快捷指令步骤</a>
-        <a href="https://github.com/nitpicker55555/KindleInbox#quickstart" data-en="Kindle pairing →">阅读器配对步骤 →</a>
+        <div class="scribe"><img src="../recent.png?v=780f36fd77" width="1440" height="1920" alt="最近在读" loading="lazy"></div>
+        <a href="https://github.com/nitpicker55555/KindleInbox/blob/main/docs/ios.md" data-ios="more">GitHub ↗</a>
       </aside>
-      <p class="note" data-en="The HTTPS upload limit is 32 MiB per file. The endpoint and computer script have been tested. On-device iPhone and iPad verification is still pending.">HTTPS 单份文件上限为 32 MiB。接口与电脑脚本已测试，iPhone 和 iPad 的共享菜单仍待真机验证。</p>
+      <div class="note"><p data-ios="share"></p><p data-ios="test"></p></div>
     </div>
   </main>
   <footer class="wrap"><a href="../" data-en="← Kindle Inbox">← 纸上收件箱</a><a href="../#install" data-en="Downloads">安装与配对</a><a href="https://github.com/nitpicker55555/KindleInbox">GitHub</a></footer>

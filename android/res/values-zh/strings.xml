@@ -74,6 +74,11 @@
     <string name="highlights">标注</string>
     <string name="image">图片</string>
     <string name="import_download">从 Download 目录导入</string>
+    <string name="import_file">导入文件</string>
+    <string name="import_books">从 Books 导入副本</string>
+    <string name="import_empty">在 VeraDroid 打开「传输与管理」，手机扫码，将 PDF 或图片传到安卓存储的 Books 目录，再回来导入。</string>
+    <string name="import_error">请在本机选择可读取的 PDF、HTML 或图片。</string>
+    <string name="import_done">已导入收件箱</string>
     <string name="inbox">收件箱</string>
     <string name="invalid_directory">收件目录无效</string>
     <string name="invalid_name">文件名无效</string>
@@ -108,7 +113,7 @@
     <string name="pair_first">请先导入 %1$s</string>
     <string name="pair_instructions">在电脑上运行 python3 setup.py，导入它生成的 %1$s。</string>
     <string name="pair_loaded">配对文件已读取，请确认服务器地址后保存</string>
-    <string name="pair_needed">请先在设置中导入 kindle-inbox.json</string>
+    <string name="pair_needed">自动接收请先在设置中配对</string>
     <string name="pair_title">收件设置</string>
     <string name="pair_waiting">等待导入配对文件</string>
     <string name="paired_lan">已配对 · 仅局域网</string>
@@ -118,6 +123,14 @@
     <string name="preview_failed">预览失败</string>
     <string name="previous">上一页</string>
     <string name="queued">已存入中转队列，Kindle 联网后自动接收</string>
+    <string name="recent_reads">最近在读</string>
+    <string name="read_position">第 %1$d / %2$d 页</string>
+    <string name="read_page">第 %1$d 页</string>
+    <string name="read_last">上次阅读 %1$s</string>
+    <string name="read_legacy">点击继续阅读</string>
+    <string name="read_seconds">" · 已读 %1$d 秒"</string>
+    <string name="read_minutes">" · 已读 %1$d 分 %2$d 秒"</string>
+    <string name="read_hours">" · 已读 %1$d 时 %2$d 分"</string>
     <string name="read">翻页</string>
     <string name="receive">Kindle 接收</string>
     <string name="received">Kindle 已签收</string>

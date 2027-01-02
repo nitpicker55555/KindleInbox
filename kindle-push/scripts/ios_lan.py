@@ -24,7 +24,7 @@ def main():
             sys.exit('请传入单份 PDF、PNG 或 JPEG')
         ident = uuid.uuid4().hex
         try:
-            receipt = push.upload(file, 'iOS-' + ident[:8] + extension, True, ident)
+            receipt = push.upload(file, 'iOS-' + ident[:8] + extension, True, ident, allow_queue=False)
         except (OSError, ValueError) as error:
             sys.exit(str(error))
         print(receipt['name'], '已签收')

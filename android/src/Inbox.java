@@ -18,13 +18,14 @@ import fun.puzhen.paper.Pairing;
 
 public final class Inbox extends Activity implements SharedPreferences.OnSharedPreferenceChangeListener {
     private SharedPreferences prefs;
-    private TextView status, summary, sync;
+    private TextView status, summary, sync, importFile;
     private TextView heading, cancel, remove, settings;
     private final Set<String> checked = new LinkedHashSet<>();
     private boolean deleting;
     private static Inbox visible;
     private DownloadProgress download;
-    private LinearLayout list;
+    private LinearLayout list, recent, cards;
+    private HorizontalScrollView shelf;
     private ScrollView scroll;
     private MarkList annotations;
     private InkStore store;
@@ -40,6 +41,10 @@ public final class Inbox extends Activity implements SharedPreferences.OnSharedP
     private final List<JSONObject> rows = new ArrayList<>();
     private final Map<String, Boolean> expanded = new HashMap<>();
     private String today;
+
+    static void openImported() {
+        if (visible != null) SyncJob.openPending(visible);
+    }
 
     static boolean selecting() {
         return visible != null && (visible.deleting || !visible.checked.isEmpty());
@@ -156,10 +161,28 @@ public final class Inbox extends Activity implements SharedPreferences.OnSharedP
         root.addView(header, -1, -2);
         status = label("", 15, false);
         status.setPadding(0, dp(12), 0, dp(20));
-        root.addView(status);
+        LinearLayout actions = line(LinearLayout.HORIZONTAL);
+        actions.addView(status, new LinearLayout.LayoutParams(0, -2, 1));
+        importFile = label(getString(R.string.import_file), 15, true);
+        importFile.setGravity(Gravity.CENTER);
+        importFile.setOnClickListener(v -> BooksImport.choose(this));
+        actions.addView(importFile, dp(92), dp(46));
+        root.addView(actions, -1, -2);
         download = new DownloadProgress(this, this::updateStatus);
         root.addView(download, -1, dp(14));
         rule(root, Color.BLACK);
+        recent = line(LinearLayout.VERTICAL);
+        TextView recentTitle = label(getString(R.string.recent_reads), 17, true);
+        recentTitle.setPadding(0, dp(9), 0, dp(7));
+        recent.addView(recentTitle);
+        shelf = new HorizontalScrollView(this);
+        shelf.setHorizontalScrollBarEnabled(false);
+        cards = line(LinearLayout.HORIZONTAL);
+        shelf.addView(cards);
+        shelf.setPadding(0, 0, 0, dp(12));
+        recent.addView(shelf, -1, -2);
+        rule(recent, Color.BLACK);
+        root.addView(recent, -1, -2);
         LinearLayout navigation = line(LinearLayout.HORIZONTAL);
         String[] labels = {getString(R.string.files), getString(R.string.highlights), getString(R.string.favorites)};
         for (Tab tab : Tab.values()) {
@@ -260,6 +283,9 @@ public final class Inbox extends Activity implements SharedPreferences.OnSharedP
 
     @Override protected void onActivityResult(int code, int result, Intent data) {
         super.onActivityResult(code, result, data);
+        if (code == BooksImport.CHOOSE && result == RESULT_OK && data != null) {
+            BooksImport.selected(this, data.getData());
+        }
         if (code == 2 && result == RESULT_OK) {
             stopService(new Intent(this, LiveInbox.class));
             prefs.edit().remove("paired").remove("last").remove("status").apply();
@@ -306,14 +332,14 @@ public final class Inbox extends Activity implements SharedPreferences.OnSharedP
     }
 
     private void updateStatus() {
-        if (!Pairing.configured(this)) {
-            status.setText(getString(R.string.pair_needed));
-            sync.setEnabled(false);
-            return;
-        }
         String receiving = download.label(true);
         if (receiving != null) {
             status.setText(receiving);
+            sync.setEnabled(false);
+            return;
+        }
+        if (!Pairing.configured(this)) {
+            status.setText(getString(R.string.pair_needed));
             sync.setEnabled(false);
             return;
         }
@@ -357,6 +383,7 @@ public final class Inbox extends Activity implements SharedPreferences.OnSharedP
             } catch (JSONException ignored) { }
         }
         Collections.sort(rows, (a, b) -> Long.compare(b.optLong("saved"), a.optLong("saved")));
+        showRecent();
         if (restoredFilters != null) {
             for (JSONObject item : rows) {
                 for (int i = 0; i < selected.length; i++) {
@@ -391,6 +418,69 @@ public final class Inbox extends Activity implements SharedPreferences.OnSharedP
         return dot > 0 && name.length() - dot <= 8 ? name.substring(dot + 1).toUpperCase(Locale.ROOT) : getString(R.string.other);
     }
 
+    private void showRecent() {
+        List<JSONObject> read = new ArrayList<>();
+        for (JSONObject item : rows) {
+            if (prefs.contains("page_" + item.optString("id"))) read.add(item);
+        }
+        // Older builds saved only the page. Preserve their inbox order after dated reads.
+        read.sort(Comparator.comparingLong((JSONObject item) ->
+            prefs.getLong("read_at_" + item.optString("id"), 0)).reversed());
+        cards.removeAllViews();
+        shelf.scrollTo(0, 0);
+        int available = dp(getResources().getConfiguration().screenWidthDp - 44);
+        int width = Math.min(dp(320), Math.max(dp(236), (available - dp(20)) / 3));
+        for (int i = 0; i < Math.min(8, read.size()); i++) {
+            JSONObject item = read.get(i);
+            String id = item.optString("id");
+            int page = prefs.getInt("page_" + id, 0) + 1;
+            int count = prefs.getInt("pages_" + id, 0);
+            long last = prefs.getLong("read_at_" + id, 0);
+            LinearLayout card = line(LinearLayout.VERTICAL);
+            GradientDrawable border = new GradientDrawable();
+            border.setStroke(dp(1), Color.DKGRAY);
+            border.setCornerRadius(dp(8));
+            card.setBackground(border);
+            card.setPadding(dp(12), dp(9), dp(12), dp(9));
+            TextView title = label(item.optString("display_name", item.optString("name")), 16, true);
+            title.setSingleLine();
+            title.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+            card.addView(title, -1, -2);
+            String position = count > 0 ? getString(R.string.read_position, page, count)
+                : getString(R.string.read_page, page);
+            String duration = last > 0 ? readingTime(prefs.getLong("read_ms_" + id, 0)) : "";
+            TextView detail = label(position + duration, 14, false);
+            detail.setPadding(0, dp(4), 0, dp(2));
+            card.addView(detail);
+            card.addView(label(last > 0 ? getString(R.string.read_last, date(last))
+                : getString(R.string.read_legacy), 13, false));
+            if (count > 0) {
+                ProgressBar positionBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+                positionBar.setProgressTintList(android.content.res.ColorStateList.valueOf(Color.BLACK));
+                positionBar.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(0xffcccccc));
+                positionBar.setMax(count);
+                positionBar.setProgress(page);
+                positionBar.setPadding(0, dp(6), 0, 0);
+                card.addView(positionBar, -1, dp(10));
+            }
+            card.setOnClickListener(v -> startActivity(new Intent(this, Reader.class).putExtra("id", id)));
+            card.setOnLongClickListener(v -> {
+                toggle(id);
+                return true;
+            });
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(width, -2);
+            if (i > 0) params.leftMargin = dp(10);
+            cards.addView(card, params);
+        }
+    }
+
+    private String readingTime(long millis) {
+        long seconds = millis / 1000;
+        if (seconds < 60) return getString(R.string.read_seconds, seconds);
+        if (seconds < 3600) return getString(R.string.read_minutes, seconds / 60, seconds % 60);
+        return getString(R.string.read_hours, seconds / 3600, seconds / 60 % 60);
+    }
+
     private void selectFilter(int index) {
         Set<String> options = new LinkedHashSet<>();
         for (JSONObject item : rows) options.add(value(item, index));
@@ -417,6 +507,8 @@ public final class Inbox extends Activity implements SharedPreferences.OnSharedP
         boolean selecting = !checked.isEmpty();
         heading.setTextSize(selecting ? 18 : 27);
         heading.setText(selecting ? getString(R.string.selection, checked.size()) : getString(R.string.inbox));
+        importFile.setEnabled(!selecting);
+        recent.setVisibility(selecting || cards.getChildCount() == 0 ? View.GONE : View.VISIBLE);
         sync.setVisibility(selecting ? View.GONE : View.VISIBLE);
         settings.setVisibility(selecting ? View.GONE : View.VISIBLE);
         cancel.setVisibility(selecting ? View.VISIBLE : View.GONE);

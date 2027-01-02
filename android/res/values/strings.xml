@@ -74,6 +74,11 @@
     <string name="highlights">Highlights</string>
     <string name="image">Image</string>
     <string name="import_download">Import from Download</string>
+    <string name="import_file">Import file</string>
+    <string name="import_books">Import a copy from Books</string>
+    <string name="import_empty">In VeraDroid, open Transfer, scan the QR code and upload a PDF or image to the Android Books folder. Then return here.</string>
+    <string name="import_error">Choose a local PDF, HTML document or supported image.</string>
+    <string name="import_done">Added to Inbox</string>
     <string name="inbox">Inbox</string>
     <string name="invalid_directory">Invalid inbox folder</string>
     <string name="invalid_name">Invalid file name</string>
@@ -108,7 +113,7 @@
     <string name="pair_first">Import %1$s first.</string>
     <string name="pair_instructions">Run python3 setup.py on your computer, then import the %1$s file it creates.</string>
     <string name="pair_loaded">Pairing file loaded. Check the server address, then save.</string>
-    <string name="pair_needed">Import kindle-inbox.json in Settings to get started.</string>
+    <string name="pair_needed">For automatic delivery, pair in Settings.</string>
     <string name="pair_title">Inbox settings</string>
     <string name="pair_waiting">Waiting for a pairing file</string>
     <string name="paired_lan">Paired · Local network only</string>
@@ -118,6 +123,14 @@
     <string name="preview_failed">No preview</string>
     <string name="previous">Previous</string>
     <string name="queued">Queued on the relay. Kindle will download the files when it reconnects.</string>
+    <string name="recent_reads">Continue reading</string>
+    <string name="read_position">Page %1$d / %2$d</string>
+    <string name="read_page">Page %1$d</string>
+    <string name="read_last">Last read %1$s</string>
+    <string name="read_legacy">Resume here</string>
+    <string name="read_seconds">" · %1$ds read"</string>
+    <string name="read_minutes">" · %1$dm %2$ds read"</string>
+    <string name="read_hours">" · %1$dh %2$dm read"</string>
     <string name="read">Read</string>
     <string name="receive">Kindle receiving</string>
     <string name="received">Received by Kindle</string>

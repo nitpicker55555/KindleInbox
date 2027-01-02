@@ -26,10 +26,11 @@ python3 kindle-push/scripts/push.py --progress site/reader.png
 python3 kindle-push/scripts/push.py --status
 ```
 
-安卓手机或平板安装 [KindleShare.apk](https://github.com/nitpicker55555/KindleInbox/releases/latest/download/KindleShare.apk)（Android 9+），打开「发送到 Kindle」，导入同一目录里的 `kindle-share.json`。配对后手机可独立发送。iPhone 和 iPad 可以手动加共享菜单快捷指令，使用局域网电脑或自建 HTTPS 中转。详见 [Android](docs/android.md) 和 [iOS](docs/ios.md)。
+安卓手机或平板安装 [KindleShare.apk](https://github.com/nitpicker55555/KindleInbox/releases/latest/download/KindleShare.apk)（Android 9+），打开「发送到 Kindle」，导入同一目录里的 `kindle-share.json`。配对后手机可独立发送。iPhone 和 iPad 可以 [下载已签名的共享菜单快捷指令](https://puzhen.fun/kindle/ios/)，通过同网电脑或自建 HTTPS 中转发送。也可以直接扫描 VeraDroid「传输与管理」二维码，上传到安卓 Books 目录，再在收件箱点「导入文件」。扫码导入只需要手机和 Kindle。详见 [Android](docs/android.md) 和 [iOS](docs/ios.md)。
 
 ## 传输与阅读
 
+- 「最近在读」在文件、标注、收藏上方，横向滑动可浏览最近打开的 8 份文件。点卡片继续阅读。页码和总页数在渲染后更新，累计时长只计算阅读器在前台显示内容的时间。旧版本留下的页码仍可用，阅读时间从升级后开始记录。
 - 默认只走局域网。发送端广播带验证信息的发现请求，阅读器验证后通过 TLS 回连。设备休眠、访客网络隔离或防火墙阻止回连时，直传会失败。唤醒设备后重新发送。
 - 需要跨网或离线投递时，在电脑和设备上配置自己的 HTTPS 中转。电脑和安卓分享端优先直传，失败后才上传排队。阅读器亮屏时保持长轮询，唤醒后同步。签收成功会触发服务器删除文件正文。[部署和关闭步骤](docs/relay.md)
 - 收件箱可按日期、设备、类型和网站来源筛选，支持收藏、长按多选删除和统一回看标注。收到多份文件时默认请求打开最后一份。阅读器可关闭「自动打开新收到的文档」，系统后台启动限制也可能要求先打开收件箱。
@@ -55,7 +56,7 @@ python3 kindle-push/scripts/push.py --status --id 任务ID
 
 ## 从源码构建
 
-完整源码包含 `android/` 阅读端、`android/pad/` 分享端、`android/shared/` 配对界面、`server/` 自托管队列、`kindle-push/` 发送脚本和 `site/` 官网。电脑工具包可直接运行，构建 APK 请使用完整仓库。
+完整源码包含 `ios/build.py` 快捷指令生成器、`android/` 阅读端、`android/pad/` 分享端、`android/shared/` 配对界面、`server/` 自托管队列、`kindle-push/` 发送脚本和 `site/` 官网。电脑工具包可直接运行，构建 APK 请使用完整仓库。
 
 安装 JDK 17、Android SDK Platform 35、Build Tools 35.0.0 和 curl。将 `JAVA_HOME` 指向 JDK，`ANDROID_HOME` 指向 SDK，运行以下命令。
 

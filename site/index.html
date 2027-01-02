@@ -165,8 +165,8 @@
         <a href="ios/">
           <span class="platform-art ios-art" aria-hidden="true"><span class="share-square"><i></i></span></span>
           <h3>iPhone / iPad</h3>
-          <p data-en="Add a Shortcut to the share sheet. Send a photo, a PDF or a Safari page as a PDF through your computer or private relay.">在 iOS 共享菜单添加快捷指令，通过同网电脑或自建中转发送照片、PDF，或把 Safari 网页转成 PDF 发送。</p>
-          <strong data-en="Set up Shortcuts →">配置快捷指令 →</strong>
+          <p data-en="Scan a QR code to transfer over Wi-Fi, or add a shortcut to share photos, PDFs and Safari pages through a local computer or your own relay.">同网扫码就能直传。也可以添加快捷指令，通过同网电脑或自建中转分享照片、PDF 和 Safari 网页。</p>
+          <strong data-en="Get Shortcuts or scan →">添加快捷指令或扫码直传 →</strong>
         </a>
         <a href="/apps/clipeasy/#kindle">
           <span class="platform-art mac-art" aria-hidden="true"><kbd>⌘</kbd><kbd>K</kbd></span>
@@ -189,12 +189,13 @@
           <h2><span data-en="Today’s reading,">今天收到的，</span><br><em data-en="all in one place.">打开就能看。</em></h2>
           <p data-en="Today’s files are expanded by default. Older days fold away. Filter by date, device, file type or website, including WeChat and Zhihu.">当天文件自动展开，过去的按天折叠。按日期、设备、类型或网页来源组合筛选，单找微信、知乎的文章也方便。</p>
           <div class="choices">
-            <button data-image="inbox.png?v=57e9b149f5" aria-pressed="true"><strong data-en="Tell files apart">同名文件也分得清</strong><span data-en="Duplicate names get suffixes, and devices with the same name get numbers. A pen marks annotated files. Press and hold to select and delete multiple items.">同名文件加后缀，重名设备有编号。带笔迹或标注的文件会显示小笔图标，长按可多选删除。</span></button>
+            <button data-image="recent.png?v=780f36fd77" aria-pressed="true"><strong data-en="Continue reading">最近在读</strong><span data-en="See your page, time spent reading and when you last opened each document. Swipe through up to eight recent reads and tap to resume.">查看页码、累计时长和上次阅读时间。左右滑动浏览最近读过的 8 份文件，点一下接着读。</span></button>
+            <button data-image="inbox.png?v=57e9b149f5" aria-pressed="false"><strong data-en="Tell files apart">同名文件也分得清</strong><span data-en="Duplicate names get suffixes, and devices with the same name get numbers. A pen marks annotated files. Press and hold to select and delete multiple items.">同名文件加后缀，重名设备有编号。带笔迹或标注的文件会显示小笔图标，长按可多选删除。</span></button>
             <button data-image="favorites.png?v=66b4a8cdd7" aria-pressed="false"><strong data-en="Keep a reading list">点星收藏</strong><span data-en="Star a file for quick access in Favorites. Tap the star again to remove it from the list.">点文件旁的星标，在「收藏」里集中看。再点一次就能取消。</span></button>
             <button data-image="settings.png?v=84cac1577b" aria-pressed="false"><strong data-en="Make it your inbox">自己决定怎么收</strong><span data-en="Choose local delivery or add a relay in Settings. Use the inbox switch to open new arrivals automatically or save them for later.">在设置里选择局域网直传或添加中转。在收件箱底部打开或关闭「自动打开新收到的文档」。</span></button>
           </div>
         </div>
-        <div class="scribe"><img src="inbox.png?v=57e9b149f5" width="1440" height="1920" alt="按日期分组的收件箱" loading="lazy"></div>
+        <div class="scribe"><img src="recent.png?v=780f36fd77" width="1440" height="1920" alt="最近在读" loading="lazy"></div>
       </div>
     </section>
 
@@ -227,7 +228,7 @@
 
     <section id="send" class="wrap chapter">
       <h2><span data-en="Send now,">现在发送，</span><em data-en=" read when you’re ready.">醒来就读。</em></h2>
-      <p class="lead" data-en="Mac and Android try direct delivery first. On iOS, choose a local computer or your HTTPS relay when you create the Shortcut.">Mac 和 Android 优先尝试直传。iOS 可以在创建快捷指令时选择同网电脑或自建中转。</p>
+      <p class="lead" data-en="Mac and Android try direct delivery first. On iOS, scan the VeraDroid code for local uploads or use a shortcut with a paired computer or HTTPS relay.">Mac 和 Android 优先直传。iOS 可以在同一 Wi-Fi 下扫码上传，也可以通过快捷指令交给已配对的电脑或自己的中转。</p>
       <div class="routes">
         <article><h3 data-en="On the same network">同一局域网</h3><p data-en="Pair once and keep the Kindle awake. The sender discovers it and delivers files over TLS. Leave the relay address blank for local delivery only.">阅读器亮屏时，发送端自动发现已配对的 Kindle，通过 TLS 直传。中转地址留空就只走局域网。</p><a href="https://github.com/nitpicker55555/KindleInbox#quickstart" data-en="Pair your devices →">查看配对步骤 →</a></article>
         <article><h3 data-en="While Kindle sleeps">跨网络或设备休眠</h3><p data-en="Your own HTTPS relay can hold files until Kindle wakes up. After the reader confirms receipt, the relay removes the stored file.">可选配置自建 HTTPS 中转，直传失败后暂存文件。Kindle 唤醒联网后自动同步，签收后服务器删除文件正文。</p><a href="https://github.com/nitpicker55555/KindleInbox/blob/main/docs/relay.md" data-en="Set up a relay →">自建中转指南 →</a></article>
@@ -242,10 +243,10 @@
         <a class="button outline" href="https://veradroid.wenjin.jp/install" data-en="VeraDroid installation guide ↗">查看 VeraDroid 安装文档 ↗</a>
         <a href="https://github.com/xyc0677/veradroid#安装" data-en="Project README ↗">GitHub 安装说明 ↗</a>
       </div>
-      <p class="lead" data-en="Start with the desktop tools. Run python3 setup.py once and import the generated profiles on your reader and Android sender.">先解压电脑工具包，运行 python3 setup.py。阅读器导入 kindle-inbox.json，安卓分享端导入 kindle-share.json。</p>
+      <p class="lead" data-en="For QR uploads, install just the reader. For automatic delivery, run python3 setup.py in the desktop tools and import the generated profiles.">扫码直传只需安装阅读端。自动接收需在电脑工具包中运行 python3 setup.py，阅读器导入 kindle-inbox.json，安卓分享端导入 kindle-share.json。</p>
       <div class="downloads">
         <article><h3 data-en="Computer tools">电脑工具包</h3><p data-en="macOS or Linux · Python 3.9+ · OpenSSL">macOS 或 Linux · Python 3.9+ · OpenSSL</p><a class="button" href="https://github.com/nitpicker55555/KindleInbox/releases/latest/download/KindleInbox-tools.zip" data-en="Download ZIP">下载 ZIP</a></article>
-        <article><h3 data-en="Kindle reader">Kindle 阅读端</h3><p data-en="VeraDroid · Android 7+ · Chinese UI">VeraDroid · Android 7 及以上</p><a class="button" href="https://github.com/nitpicker55555/KindleInbox/releases/latest/download/KindleInbox.apk" data-en="Download reader APK">下载收件箱 APK</a></article>
+        <article><h3 data-en="Kindle reader">Kindle 阅读端</h3><p data-en="VeraDroid · Android 7+ · English &amp; Chinese">VeraDroid · Android 7 及以上</p><a class="button" href="https://github.com/nitpicker55555/KindleInbox/releases/latest/download/KindleInbox.apk" data-en="Download reader APK">下载收件箱 APK</a></article>
         <article><h3 data-en="Android sender">安卓分享端</h3><p data-en="Android 9+ · System share sheet">Android 9 及以上 · 系统分享菜单</p><a class="button" href="https://github.com/nitpicker55555/KindleInbox/releases/latest/download/KindleShare.apk" data-en="Download sender APK">下载分享端 APK</a></article>
       </div>
       <div class="more"><a href="/apps/clipeasy/#kindle" data-en="Get ClipEasy →">Mac · ClipEasy →</a><a href="android/" data-en="Android setup →">安卓配置说明 →</a><a href="ios/" data-en="iPhone and iPad Shortcuts →">iPhone 与 iPad 快捷指令 →</a><a href="https://github.com/nitpicker55555/KindleInbox/releases/latest" data-en="Release notes and checksums →">版本说明与校验值 →</a></div>

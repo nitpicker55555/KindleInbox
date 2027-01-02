@@ -190,7 +190,7 @@ final class Delivery {
                 }
                 if (local != null) {
                     if (offset % block == 0 || offset == size) local.writeBytes(offset + "\n");
-                } else if (offset < size && now - lastReport >= 1000) {
+                } else if (id != null && offset < size && now - lastReport >= 1000) {
                     report(id, offset);
                     lastReport = now;
                 }
@@ -258,16 +258,49 @@ final class Delivery {
             throw new Failure(R.string.sync_conflict);
         }
         // A lost response after a successful receipt must never reopen or duplicate an item.
-        if (stored == null) {
-            row.put("saved", System.currentTimeMillis()).put("site", WebSource.identifier(row, target));
-            SharedPreferences.Editor edit = prefs.edit().putString("item_" + id, row.toString());
-            if (row.getInt("auto") == 1 && prefs.getBoolean("auto", true) && Reader.supports(target)) {
-                edit.putString("pending", id);
-            }
-            if (!edit.commit()) throw new Failure(R.string.sync_record);
-            PdfPages.prepare(context, target, 0);
-        }
+        if (stored == null) record(row, target);
         acknowledge(id, sha, reply);
+    }
+
+    private void record(JSONObject row, File target) throws Exception {
+        String id = row.getString("id");
+        row.put("saved", System.currentTimeMillis()).put("site", WebSource.identifier(row, target));
+        SharedPreferences.Editor edit = prefs.edit().putString("item_" + id, row.toString());
+        if (row.getInt("auto") == 1 && prefs.getBoolean("auto", true) && Reader.supports(target)) {
+            edit.putString("pending", id);
+        }
+        if (!edit.commit()) throw new Failure(R.string.sync_record);
+        PdfPages.prepare(context, target, 0);
+    }
+
+    // A local copy has no remote job. A null transfer ID suppresses relay progress reports.
+    void importFile(String name, long size, InputStream input) throws Exception {
+        if (input == null || size <= 0 || !Reader.supports(new File(name))) throw new Failure(R.string.import_error);
+        String id = java.util.UUID.randomUUID().toString().replace("-", "");
+        JSONObject row = new JSONObject().put("id", id).put("name", name).put("size", size).put("auto", 1)
+            .put("transport", "local").put("device_id", "local-import").put("device_name", "VeraDroid");
+        file(context, row);
+        new Catalog(context).assign(row);
+        File target = file(context, row);
+        File folder = target.getParentFile();
+        if (!folder.mkdirs()) throw new Failure(R.string.sync_folder);
+        File part = new File(folder, ".partial");
+        try {
+            DownloadProgress.update(name, 0);
+            writeFile(null, name, part, size, 0, input, null);
+            if (input.read() != -1) throw new Failure(R.string.sync_length);
+            DownloadProgress.update(name, 100);
+            row.put("sha256", checksum(part));
+            if (!part.renameTo(target)) throw new Failure(R.string.sync_save);
+            record(row, target);
+        } finally {
+            DownloadProgress.update(null, 0);
+            if (!prefs.contains("item_" + id)) {
+                part.delete();
+                target.delete();
+                folder.delete();
+            }
+        }
     }
 
     private void acknowledge(String id, String sha, DataOutputStream reply) throws Exception {

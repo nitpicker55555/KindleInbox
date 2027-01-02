@@ -1,0 +1,23 @@
+.guide .hero { padding:clamp(40px,5vw,72px) 0 36px }
+.guide .hero h1 { text-wrap:balance }
+.guide .routes { margin-top:32px }
+.guide article { border:1px solid var(--line); padding:clamp(20px,2vw,28px); background:var(--card) }
+.guide article p { margin:8px 0 24px }
+.guide .routes .button { width:100%; text-align:center; padding:0 12px; color:var(--on-accent) }
+.guide .routes .outline { color:var(--accent) }
+.guide .install { font-size:15px; max-width:760px; margin:26px auto 0; color:var(--secondary) }
+.guide .instructions { padding-top:54px }
+.guide .instructions p + p { margin-top:12px }
+.guide .instructions aside { text-align:center }
+.guide .instructions li a { display:inline-block; color:var(--accent); font-weight:600; margin-top:10px }
+.guide .instructions .note { margin-top:0 }
+@media (min-width:811px) and (max-width:980px) {
+  .guide .routes h3 { font-size:20px }
+  .guide .routes .button { font-size:14px }
+}
+@media (max-width:810px) {
+  .guide .routes { margin-top:24px; gap:12px }
+  .guide article { border-radius:22px }
+  .guide article p { line-height:1.5; margin:5px 0 14px }
+  .guide .instructions { padding-top:36px }
+}
