@@ -31,6 +31,13 @@ final class PageText {
     private final List<Glyph> glyphs = new ArrayList<>();
     private final StringBuilder text = new StringBuilder();
     private boolean newline, space;
+    private int figureEnd;
+
+    // Recovered figure labels arrive in drawing order before the regular PDF text.
+    void endFigureText() {
+        figureEnd = glyphs.size();
+        separator(true);
+    }
 
     void separator(boolean line) {
         newline |= line;
@@ -101,6 +108,8 @@ final class PageText {
 
     Selection range(int anchor, int cursor) {
         int start = Math.min(anchor, cursor), end = Math.max(anchor, cursor);
+        Glyph first = glyphs.get(start), last = glyphs.get(end);
+        if (end < figureEnd && first.line != last.line) return figureRange(start, end);
         ArrayList<RectF> lines = new ArrayList<>();
         int line = -1;
         for (int i = start; i <= end; i++) {
@@ -110,6 +119,38 @@ final class PageText {
                 line = g.line;
             } else lines.get(lines.size() - 1).union(g.box);
         }
-        return new Selection(lines, text.substring(glyphs.get(start).start, glyphs.get(end).end));
+        return new Selection(lines, text.substring(first.start, last.end));
+    }
+
+    // A diagram can paint a caption above its panel after drawing all the rows.
+    // Exclude those detours, keeping the highlight rectangles and quoted text in sync.
+    private Selection figureRange(int start, int end) {
+        ArrayList<RectF> lines = new ArrayList<>();
+        StringBuilder quote = new StringBuilder();
+        // Use full endpoint lines so that short lines in the same panel are still included.
+        int left = start, right = end;
+        while (left > 0 && glyphs.get(left - 1).line == glyphs.get(start).line) left--;
+        while (right + 1 < figureEnd && glyphs.get(right + 1).line == glyphs.get(end).line) right++;
+        RectF bounds = new RectF(glyphs.get(left).box);
+        bounds.union(glyphs.get(right).box);
+        bounds.union(glyphs.get(start).box);
+        bounds.union(glyphs.get(end).box);
+        for (int i = start; i <= end;) {
+            Glyph first = glyphs.get(i);
+            RectF row = new RectF(first.box);
+            int last = i;
+            while (last < end && glyphs.get(last + 1).line == first.line) {
+                row.union(glyphs.get(++last).box);
+            }
+            boolean inside = row.centerY() >= bounds.top && row.centerY() <= bounds.bottom
+                && row.right >= bounds.left && row.left <= bounds.right;
+            if (i == start || last == end || inside) {
+                if (quote.length() > 0) quote.append('\n');
+                quote.append(text, first.start, glyphs.get(last).end);
+                lines.add(row);
+            }
+            i = last + 1;
+        }
+        return new Selection(lines, quote.toString());
     }
 }
