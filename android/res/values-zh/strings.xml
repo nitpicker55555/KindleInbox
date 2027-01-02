@@ -1,9 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="ai_document_error">整份文件处理失败。请重试，或取消勾选全文后只解释选区。</string>
+    <string name="ai_reading">正在结合全文生成回复…</string>
+    <string name="ai_parsing">DeepSeek 正在解析整份文件，可以先关闭窗口。</string>
+    <string name="ai_upload">正在上传整份文件 · %1$d%%</string>
+    <string name="ai_preparing">正在检查整份文件…</string>
+    <string name="ai_input_full">结合全文继续追问…</string>
+    <string name="ai_whole_image">将整张图片一并发给 DeepSeek</string>
+    <string name="ai_whole">将全文一并发给 DeepSeek</string>
+    <string name="text_size">字号\n%1$d%%</string>
+    <string name="text_layout">网页字号 · 笔迹和标注保留在原字号</string>
+    <string name="pdf_compat">兼容显示</string>
     <string name="ai_settings">AI 设置</string>
     <string name="ai_prompt">系统提示词（System Prompt）</string>
     <string name="ai_default">恢复默认</string>
-    <string name="ai_note">DeepSeek V4.1 Flash · 点击解释或追问时，已配对的中转会将提示词、选中文字或框选图片发给 DeepSeek。追问还会附上当前解释和最近的对话。个人注释只保存在本机。</string>
+    <string name="ai_note">点解释或追问会把选区、提示词和相关对话通过已配对的中转发给 DeepSeek。勾选全文后还会发送整份 PDF、原图或网页正文，文件在 DeepSeek 一小时后过期。PDF 解析可能额外计费。个人注释留在本机。</string>
     <string name="ai_ask">发送追问</string>
     <string name="ai_input">继续追问…</string>
     <string name="ai_question">我的追问</string>
@@ -18,7 +29,7 @@
     <string name="ai_again">重新解释</string>
     <string name="ai_busy">正在生成回复，可以先关闭窗口。</string>
     <string name="ai_error">未取得回复，请检查网络后重试。</string>
-    <string name="ai_limit">内容过大，请缩小标注范围。</string>
+    <string name="ai_limit">文件或选区过大。请取消勾选全文或缩小选区。</string>
     <string name="ai_config">请先配置中转及其 DeepSeek 密钥。</string>
     <string name="ai_credit">DeepSeek 账户余额不足。</string>
     <string name="ai_rate">AI 请求繁忙，请稍后重试。</string>

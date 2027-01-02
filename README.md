@@ -36,15 +36,32 @@ python3 kindle-push/scripts/push.py --status
 - 收件箱可按日期、设备、类型和网站来源筛选，支持收藏、长按多选删除和统一回看标注。收到多份文件时默认请求打开最后一份。阅读器可关闭「自动打开新收到的文档」，系统后台启动限制也可能要求先打开收件箱。
 - PDF、HTML 和图片可直接阅读。长按文字并拖动选择范围，可添加文字注释。扫描件等缺少文字层的页面可保留截图摘录。手写、批注保存在阅读器本地，可从悬浮工具栏导出当前页。长按已打开的图片可编辑锁屏壁纸。
 
+## 阅读 arXiv 论文
+
+把论文的 PDF、摘要或 HTML 链接交给电脑端发送脚本，也可以在 ClipEasy 1.5.1 面板里选中链接按 ⌘K。两种方式都需要 1.15.0 或更新的电脑工具包。
+
+```bash
+python3 kindle-push/scripts/push.py 'https://arxiv.org/pdf/2210.03629'
+python3 kindle-push/scripts/push.py --raw 'https://arxiv.org/pdf/2210.03629'
+```
+
+第一条命令使用 arXiv 提供的 HTML 全文并嵌入配图。链接中的版本号会保留，缺少网页正文或图像时自动改发对应 PDF。第二条命令保留原版 PDF。旧版 WebView 会以 TeX 文本显示部分公式。需要核对原始页码或复杂排版时可打开原版 PDF，若旧版 Android 有缺字，可开启侧栏「兼容显示」。
+
+打开 HTML 后，点侧栏「字号」选择 80% 到 200%。阅读器记住每份文件的字号，重新分页时尽量停在原文附近。翻页会提前准备相邻一页，长按选字时才计算文字位置。手写和标注与书写时的字号绑定。切回该字号即可看见，点「标注」列表中的条目也会恢复对应字号和页码。已有标注对应 100%。
+
+Send an arXiv PDF, abstract or HTML link with the desktop tools to get a reflowable article with offline figures. Use `--raw` with a PDF link for the original layout. Change **Text size** in the sidebar. Ink and highlights stay with their original text size. Opening a saved highlight restores its layout. Use **Compat** if older Android versions omit embedded PDF text.
+
 ## 标注与 AI 对话
 
 1. 长按选中文字，或点侧栏「框选」后在图片、扫描件或图表上拖出矩形。点「AI 解释」即可阅读中文详解。可以在「设置 → AI 设置」修改或恢复系统提示词。
 2. 在页面底部输入问题，点「发送追问」。左右滑动或点「上一页 / 下一页」连续翻阅每轮问答，页码按屏幕大小计算。「首轮」和「最新」可直接跳转。标题、列表、代码、粗体和表格按 Markdown 排版。
 3. 点「返回标注」继续编辑自己的注释，点「保存」。以后从原页或「标注」列表打开该标注，点「查看 AI 对话」即可离线回看。重新解释会开始一段新对话，旧记录仍可翻阅。删除标注或文件会一并删除关联对话。
 
+需要结合全文时，在标注中勾选「将全文一并发给 DeepSeek」。此选项默认关闭，按文件记忆，适用于解释和后续追问。PDF 会上传整份原件，图片上传原图，网页发送所有分页的可读文字。解释网页中的图表时可另行框选图像。上传文件在 DeepSeek 一小时后过期，PDF 图文解析可能额外计费。
+
 生成回复需要联网，并在自建中转上启用 DeepSeek。个人注释保存在本机。局域网直传和普通标注可独立使用。[中转配置说明](docs/relay.md#ai)
 
-Highlight text or use **Select** to crop an image. Choose **Explain with AI**, then **Ask follow-up**. Swipe left or right through the whole conversation, including Markdown tables. Open a highlight and choose **View AI conversation** to read it offline. Edit the default Chinese instructions under **Settings → AI settings**. New replies require a paired HTTPS relay with a server-side DeepSeek key. Personal notes stay on your reader.
+Highlight text or use **Select** to crop an image. Choose **Explain with AI**, then **Ask follow-up**. Swipe left or right through the whole conversation, including Markdown tables. Open a highlight and choose **View AI conversation** to read it offline. Edit the default Chinese instructions under **Settings → AI settings**. New replies require a paired HTTPS relay with a server-side DeepSeek key. Personal notes stay on your reader. Enable **Include the full document for DeepSeek** per file to attach the PDF, original image or complete readable HTML text to explanations and follow-ups. Crop a chart to include it with the text. Uploaded files expire after one hour. PDF parsing may cost extra.
 
 ## 命令行与 Agent
 
@@ -56,7 +73,7 @@ python3 kindle-push/scripts/push.py --quiet '报告.pdf'
 python3 kindle-push/scripts/push.py --status --id 任务ID
 ```
 
-默认把网页和本地 HTML 排版成 PDF，需要 Node.js 18+ 和 Chrome，可用 `CHROME_BIN` 指定浏览器。`--raw` 保留 HTML，适合内嵌样式和图片的独立网页。阅读器离线显示，外部资源、登录和动态加载的正文可能缺失。PDF 和图片链接按实际响应发送。其他文件可保存，打开时可能需要关联应用。
+除 arXiv 论文外，默认把网页和本地 HTML 排版成 PDF，需要 Node.js 18+ 和 Chrome，可用 `CHROME_BIN` 指定浏览器。`--raw` 保留 HTML，适合内嵌样式和图片的独立网页。阅读器离线显示，外部资源、登录和动态加载的正文可能缺失。PDF 和图片链接按实际响应发送。其他文件可保存，打开时可能需要关联应用。
 
 `--quiet` 关闭此次自动打开，`--progress` 在最终结果之前逐行输出 JSON 进度。`--queue` 强制使用已配置的中转。`--id` 接受 32 位小写十六进制任务 ID，重试相同内容时可以复用。接入说明见 [kindle-push/SKILL.md](kindle-push/SKILL.md)。
 

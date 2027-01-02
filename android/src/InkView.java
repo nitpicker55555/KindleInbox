@@ -24,6 +24,7 @@ final class InkView extends View {
     private final ArrayList<Stroke> restore = new ArrayList<>();
     private List<Stroke> strokes;
     private Bitmap background;
+    private int retiredIndex, retiredZoom;
     private Bitmap retiredPage;
     private Bitmap ink;
     private Canvas inkCanvas;
@@ -52,7 +53,12 @@ final class InkView extends View {
     }
 
     void display(Bitmap bitmap, int index, List<Stroke> saved, List<InkStore.Mark> annotations, long focus) {
-        if (reader.isPdf()) retiredPage = background;
+        if (reader.isPdf() || reader.isHtml()) {
+            retiredPage = background;
+            retiredIndex = page;
+            retiredZoom = reader.textZoom();
+        }
+        waitingForText = false;
         background = bitmap;
         marks.display(annotations, focus);
         page = index;
@@ -70,7 +76,7 @@ final class InkView extends View {
         inkCanvas = null;
         ink = null;
         cacheDirty = true;
-        if (reader.isPdf() && marks.selection == null) marks.text = null;
+        if (marks.selection == null) marks.text = null;
     }
 
     private void layoutPaper() {
@@ -223,8 +229,9 @@ final class InkView extends View {
             // Wait until this frame replaces the old display list before reuse.
             Bitmap retired = retiredPage;
             retiredPage = null;
+            int index = retiredIndex, zoom = retiredZoom;
             post(() -> {
-                if (active) PdfPages.offerBuffer(retired);
+                if (active) reader.offerBuffer(retired, index, zoom);
             });
         }
     }
@@ -349,7 +356,7 @@ final class InkView extends View {
             waitingForText = true;
             pendingX = touchX;
             pendingY = touchY;
-            reader.requestPdfText();
+            reader.requestText();
             android.widget.Toast.makeText(reader, reader.getString(R.string.locating), android.widget.Toast.LENGTH_SHORT).show();
         } else {
             marks.begin(background, pageX(touchX), pageY(touchY));

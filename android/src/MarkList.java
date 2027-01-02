@@ -23,7 +23,7 @@ final class MarkList extends ListView {
         setOnItemClickListener((list, view, position, id) -> {
             InkStore.Mark mark = entries.get(position);
             inbox.startActivity(new Intent(inbox, Reader.class).putExtra("id", mark.document)
-                .putExtra("page", mark.page).putExtra("mark", mark.id));
+                .putExtra("page", mark.page).putExtra("zoom", mark.zoom).putExtra("mark", mark.id));
         });
     }
 
@@ -36,7 +36,7 @@ final class MarkList extends ListView {
         documents.putAll(matching);
         entries.clear();
         Map<String, List<InkStore.Mark>> groups = new LinkedHashMap<>();
-        for (InkStore.Mark mark : store.marks(null, 0)) {
+        for (InkStore.Mark mark : store.marks(null, 0, 100)) {
             if (documents.containsKey(mark.document)) {
                 groups.computeIfAbsent(source(mark), key -> new ArrayList<>()).add(mark);
             }
@@ -98,6 +98,7 @@ final class MarkList extends ListView {
             row.group.setText(group);
             String title = inbox.getString(R.string.mark_page,
                 item.optString("display_name", item.optString("name")), mark.page + 1);
+            if (mark.zoom != 100) title += " · " + mark.zoom + "%";
             row.title.setText(mark.hasReply ? inbox.getString(R.string.ai_marked, title) : title);
             row.comment.setText(mark.comment);
             row.comment.setVisibility(mark.comment.isEmpty() ? GONE : VISIBLE);

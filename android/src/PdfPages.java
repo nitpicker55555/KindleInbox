@@ -3,7 +3,9 @@ package fun.puzhen.paperinbox;
 import android.app.ActivityManager;
 import android.content.Context;
 import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
 import android.graphics.pdf.PdfRenderer;
 import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
@@ -42,12 +44,27 @@ final class PdfPages implements Closeable {
     private static Page spare;
     private static volatile long generation;
     private static volatile long limitedUntil;
+    private final Context context;
+    private volatile boolean compatible;
     private final File file;
     private PdfRenderer document;
     private String identity;
     private boolean closed;
 
-    PdfPages(File file) { this.file = file; }
+    PdfPages(Context context, File file) {
+        this.file = file;
+        this.context = context.getApplicationContext();
+        compatible = Delivery.prefs(context).getBoolean("pdf_compat_" + file.getParentFile().getName(),
+            android.os.Build.VERSION.SDK_INT <= 25 && file.length() <= (16L << 20));
+    }
+
+    boolean compatible() { return compatible; }
+
+    void toggleRenderer() {
+        compatible = !compatible;
+        Delivery.prefs(context).edit().putBoolean("pdf_compat_" + file.getParentFile().getName(), compatible).apply();
+        clear();
+    }
 
     static boolean supports(File file) {
         return file != null && file.getName().toLowerCase(Locale.US).endsWith(".pdf");
@@ -64,7 +81,7 @@ final class PdfPages implements Closeable {
         clear();
     }
 
-    private static boolean limited() {
+    static boolean limited() {
         Runtime vm = Runtime.getRuntime();
         long available = vm.maxMemory() - vm.totalMemory() + vm.freeMemory();
         return SystemClock.uptimeMillis() < limitedUntil || available < 2 * PAGE_BYTES + (8L << 20);
@@ -81,7 +98,7 @@ final class PdfPages implements Closeable {
         if (!supports(file)) return;
         DisplayMetrics screen = context.getResources().getDisplayMetrics();
         int height = screen.heightPixels - Math.round(48 * screen.density);
-        new PdfPages(file).prepare(context, page, screen.widthPixels, height, true);
+        new PdfPages(context, file).prepare(context, page, screen.widthPixels, height, true);
     }
 
     void prepareNext(InkView view, int page) {
@@ -130,7 +147,8 @@ final class PdfPages implements Closeable {
 
     private Page render(int requested, int width, int height, long budget) throws IOException {
         if (identity == null) identity = file.getPath() + ":" + file.length() + ":" + file.lastModified();
-        String key = identity + ":" + width + ":" + (height > width) + ":" + requested;
+        boolean useCompatibility = compatible;
+        String key = identity + ":" + width + ":" + (height > width) + ":" + requested + ":" + useCompatibility;
         Page buffer;
         synchronized (PdfPages.class) {
             buffer = spare;
@@ -163,8 +181,22 @@ final class PdfPages implements Closeable {
             }
             bitmap.eraseColor(Color.WHITE);
             sheet.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
+            if (useCompatibility) {
+                PdfText.restoreOutlines(context, file, index, bitmap);
+                darken(bitmap);
+            }
             return new Page(bitmap, index, count, key);
         }
+    }
+
+    private static void darken(Bitmap bitmap) {
+        // Increase contrast on thin antialiased strokes while retaining the paper white.
+        Paint paint = new Paint();
+        paint.setColorFilter(new android.graphics.ColorMatrixColorFilter(new float[]{
+            1.5f, 0, 0, 0, -127.5f, 0, 1.5f, 0, 0, -127.5f,
+            0, 0, 1.5f, 0, -127.5f, 0, 0, 0, 1, 0
+        }));
+        new Canvas(bitmap).drawBitmap(bitmap, 0, 0, paint);
     }
 
     @Override public void close() {

@@ -74,11 +74,11 @@ python3 kindle-push/scripts/push.py --status
 
 ## 可选的 DeepSeek 标注解释
 
-1. 将服务器上的 `relay.py` 更新到 1.14.0 或更高版本，沿用已有的数据目录和 `auth.json`，然后重启中转。确认服务器可通过 HTTPS 连接 `api.deepseek.com`。反向代理需允许 `POST /v1/explain`，读取超时建议至少 100 秒。
+1. 将服务器上的 `relay.py` 更新到 1.15.0 或更高版本，沿用已有的数据目录和 `auth.json`，然后重启中转。确认服务器可通过 HTTPS 连接 `api.deepseek.com`。反向代理需允许 `POST /v1/explain`，读取超时建议至少 100 秒。
 2. 用运行中转的用户在 `KINDLE_DATA` 目录新建 `deepseek-key`，权限设为 600。文件只写一行自己的 DeepSeek API 密钥。默认示例路径为 `~/paper-inbox/data/deepseek-key`。服务每次请求时读取，更新密钥即时生效，移走文件即可停用。只在服务器保存该文件。
 3. 阅读端保存中转配置并成功同步一次后，打开标注点「AI 解释」。模型使用 `deepseek-flash`，费用由中转所用的 DeepSeek 账户承担。若提示配置密钥，请核对服务版本、阅读器配对状态和密钥文件位置。
 
-接口只接受已配对阅读器的设备令牌。点解释时，阅读器把提示词和选中的文字或框选图片通过中转发送给 DeepSeek。追问时会附带问题、当前解释和最近最多 12 轮追问（按长度裁剪）。中转在内存中处理请求，对话保存在阅读器本地。个人注释始终保存在阅读器中。
+接口只接受已配对阅读器的设备令牌。点解释时，阅读器把提示词和选中的文字或框选图片通过中转发送给 DeepSeek。追问时会附带问题、当前解释和最近最多 12 轮追问（按长度裁剪）。对话保存在阅读器本地。个人注释始终保存在阅读器中。
 
 To enable AI, update and restart the relay, then save one DeepSeek API key in `deepseek-key` inside the relay data directory (mode 600, owned by the service account). Allow outbound HTTPS to `api.deepseek.com`. Sync the paired reader and choose **Explain with AI**. The relay sends the prompt, selected text or cropped image, and recent conversation for follow-ups to DeepSeek. Removing the key disables new requests. Saved conversations remain readable offline.
 
@@ -87,3 +87,13 @@ To enable AI, update and restart the relay, then save one DeepSeek API key in `d
 - 服务端通过 HTTPS 接收明文文件，保存在私有数据目录中。签收后删除对应正文，SQLite 保留任务状态、时间、文件名、摘要和来源等元数据。未完成上传和未签收的文件会持续占用空间。按可用磁盘设置容量限制并保管好备份。
 - 清除阅读器数据或更换设备后，原服务器可能提示「已配对其他设备」。确认旧设备已停用，停止服务并备份整个数据目录。只清除阅读器绑定可在服务器运行 `sqlite3 "$HOME/paper-inbox/data/inbox.db" 'DELETE FROM device WHERE n=1'`，再启动服务，让新设备导入原阅读端配置并同步。已排队文件会交给新绑定的设备。
 - 如果配对材料泄露，在电脑上用全新的私有目录重新执行 `setup.py`，服务端更换 `auth.json` 并清除旧阅读器绑定，重新启动服务，在所有设备重新配对。
+
+### 整份文档上下文（1.15.0）
+
+阅读器勾选全文后，对 PDF 发送原件，图片发送原图，HTML 发送所有分页的可读正文。框选会额外发送选中的 JPEG。将反向代理配置为允许下列接口及对应大小的请求体。
+
+- 仅已配对的阅读器可访问 GET 和 PUT /v1/context/{sha256}，摘要为上传内容的小写 SHA-256。GET 返回 state，取值为 missing、processing、ready 或 failed。失败时 error 为 HTTP 状态码。
+- 缺少文件或手动重试时用 PUT 发送原始字节，并给出 Content-Length、X-Document-Type。格式和上限分别为 pdf 100 MiB、txt 8 MiB（UTF-8）、jpg/png/webp/bmp/gif 64 MiB。中转边接收边校验，使用临时文件异步上传 DeepSeek，完成后关闭临时文件。仅在内存中短期保留处理状态、摘要和文件引用。
+- 阅读器在处理期间轮询 GET。ready 后，在每次 POST /v1/explain 的 JSON 中附上 document（摘要）和 page（阅读器的当前页，从 1 开始）。409 表示引用已过期，重新检查文件后再试。上传到 DeepSeek 的文件设置 3600 秒有效期，后续提问可复用。PDF 图文解析可能额外计费，实际可用篇幅还受模型上下文限制。
+
+Allow authenticated GET and PUT on /v1/context/{sha256} for full-document requests. The reader uploads the PDF, original image or UTF-8 article text. The relay verifies the digest and uses a temporary file for processing. Only a short-lived reference is cached in memory. Attachments expire on DeepSeek after one hour. Parsing may incur an additional charge. [DeepSeek document parsing](https://api-docs.deepseek.com/guides/document_parsing/)

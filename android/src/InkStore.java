@@ -73,7 +73,7 @@ final class InkStore extends SQLiteOpenHelper {
     }
 
     InkStore(Context context) {
-        super(context, "handwriting.db", null, 6);
+        super(context, "handwriting.db", null, 7);
         setWriteAheadLoggingEnabled(true);
     }
 
@@ -82,7 +82,7 @@ final class InkStore extends SQLiteOpenHelper {
     }
 
     @Override public void onCreate(SQLiteDatabase db) {
-        db.execSQL("CREATE TABLE ink (id INTEGER PRIMARY KEY, document TEXT NOT NULL, page INTEGER NOT NULL, points BLOB NOT NULL, width REAL NOT NULL DEFAULT 2.7)");
+        db.execSQL("CREATE TABLE ink (id INTEGER PRIMARY KEY, document TEXT NOT NULL, page INTEGER NOT NULL, points BLOB NOT NULL, width REAL NOT NULL DEFAULT 2.7, zoom INTEGER NOT NULL DEFAULT 100)");
         db.execSQL("CREATE INDEX by_page ON ink(document, page)");
         createMarks(db);
         createTurns(db);
@@ -96,6 +96,11 @@ final class InkStore extends SQLiteOpenHelper {
             db.execSQL("ALTER TABLE marks ADD COLUMN regions BLOB");
         }
         if (from < 6) createTurns(db);
+        // Earlier layouts always used 100%. Old ink and highlights keep those coordinates.
+        if (from < 7) {
+            db.execSQL("ALTER TABLE ink ADD COLUMN zoom INTEGER NOT NULL DEFAULT 100");
+            if (from >= 3) db.execSQL("ALTER TABLE marks ADD COLUMN zoom INTEGER NOT NULL DEFAULT 100");
+        }
         if (from == 5) {
             db.execSQL("INSERT INTO ai_turns(mark,question,answer) SELECT id,'',ai_reply FROM marks WHERE ai_reply IS NOT NULL");
             db.execSQL("UPDATE marks SET ai_reply=NULL");
@@ -106,7 +111,7 @@ final class InkStore extends SQLiteOpenHelper {
         db.execSQL("CREATE TABLE marks (id INTEGER PRIMARY KEY AUTOINCREMENT, document TEXT NOT NULL, "
             + "page INTEGER NOT NULL, x1 REAL NOT NULL, y1 REAL NOT NULL, x2 REAL NOT NULL, y2 REAL NOT NULL, "
             + "comment TEXT NOT NULL, preview BLOB NOT NULL, updated INTEGER NOT NULL, "
-            + "quote TEXT NOT NULL DEFAULT '', regions BLOB)");
+            + "quote TEXT NOT NULL DEFAULT '', regions BLOB, zoom INTEGER NOT NULL DEFAULT 100)");
         db.execSQL("CREATE INDEX marks_by_page ON marks(document, page)");
     }
 
@@ -121,13 +126,14 @@ final class InkStore extends SQLiteOpenHelper {
         final long id;
         final String document, comment, quote;
         boolean hasReply;
-        final int page;
+        final int page, zoom;
         final List<RectF> regions;
 
-        Mark(long id, String document, int page, List<RectF> regions, String quote, String comment) {
+        Mark(long id, String document, int page, int zoom, List<RectF> regions, String quote, String comment) {
             this.id = id;
             this.document = document;
             this.page = page;
+            this.zoom = zoom;
             this.regions = regions;
             this.quote = quote;
             this.comment = comment;
@@ -149,14 +155,14 @@ final class InkStore extends SQLiteOpenHelper {
         return ids;
     }
 
-    List<Mark> marks(String document, int page) {
+    List<Mark> marks(String document, int page, int zoom) {
         List<Mark> result = new ArrayList<>();
         String query = "SELECT id, document, page, x1, y1, x2, y2, comment, quote, regions, "
-            + "EXISTS(SELECT 1 FROM ai_turns WHERE mark=marks.id) FROM marks";
+            + "EXISTS(SELECT 1 FROM ai_turns WHERE mark=marks.id), zoom FROM marks";
         String[] args = null;
         if (document != null) {
-            query += " WHERE document=? AND page=?";
-            args = new String[]{document, Integer.toString(page)};
+            query += " WHERE document=? AND page=? AND zoom=?";
+            args = new String[]{document, Integer.toString(page), Integer.toString(zoom)};
         }
         try (Cursor rows = getReadableDatabase().rawQuery(query + " ORDER BY updated DESC, id DESC", args)) {
             while (rows.moveToNext()) {
@@ -168,7 +174,7 @@ final class InkStore extends SQLiteOpenHelper {
                     }
                 }
                 if (regions.isEmpty()) regions.add(new RectF(rows.getFloat(3), rows.getFloat(4), rows.getFloat(5), rows.getFloat(6)));
-                Mark mark = new Mark(rows.getLong(0), rows.getString(1), rows.getInt(2), regions, rows.getString(8), rows.getString(7));
+                Mark mark = new Mark(rows.getLong(0), rows.getString(1), rows.getInt(2), rows.getInt(11), regions, rows.getString(8), rows.getString(7));
                 mark.hasReply = rows.getInt(10) != 0;
                 result.add(mark);
             }
@@ -192,6 +198,7 @@ final class InkStore extends SQLiteOpenHelper {
         if (id == 0) {
             values.put("document", mark.document);
             values.put("page", mark.page);
+            values.put("zoom", mark.zoom);
             RectF first = mark.regions.get(0);
             values.put("x1", first.left);
             values.put("y1", first.top);
@@ -204,7 +211,7 @@ final class InkStore extends SQLiteOpenHelper {
         } else if (db.update("marks", values, "id=?", new String[]{Long.toString(id)}) == 0) {
             throw new android.database.SQLException("Highlight already deleted");
         }
-        Mark result = new Mark(id, mark.document, mark.page, mark.regions, mark.quote, comment);
+        Mark result = new Mark(id, mark.document, mark.page, mark.zoom, mark.regions, mark.quote, comment);
         result.hasReply = mark.hasReply;
         return result;
     }
@@ -280,11 +287,11 @@ final class InkStore extends SQLiteOpenHelper {
         }
     }
 
-    List<Stroke> load(String document, int page) {
+    List<Stroke> load(String document, int page, int zoom) {
         List<Stroke> result = new ArrayList<>();
         try (Cursor rows = getReadableDatabase().rawQuery(
-                "SELECT id, points, width FROM ink WHERE document=? AND page=? ORDER BY id",
-                new String[]{document, Integer.toString(page)})) {
+                "SELECT id, points, width FROM ink WHERE document=? AND page=? AND zoom=? ORDER BY id",
+                new String[]{document, Integer.toString(page), Integer.toString(zoom)})) {
             while (rows.moveToNext()) {
                 Stroke stroke = new Stroke(rows.getFloat(2));
                 stroke.id = rows.getLong(0);
@@ -296,7 +303,7 @@ final class InkStore extends SQLiteOpenHelper {
         return result;
     }
 
-    void update(String document, int page, List<Stroke> insert, List<Stroke> remove) {
+    void update(String document, int page, int zoom, List<Stroke> insert, List<Stroke> remove) {
         SQLiteDatabase db = getWritableDatabase();
         db.beginTransaction();
         try {
@@ -308,6 +315,7 @@ final class InkStore extends SQLiteOpenHelper {
                 ContentValues values = new ContentValues();
                 values.put("document", document);
                 values.put("page", page);
+                values.put("zoom", zoom);
                 values.put("width", stroke.width);
                 values.put("points", stroke.encode());
                 stroke.id = db.insertOrThrow("ink", null, values);

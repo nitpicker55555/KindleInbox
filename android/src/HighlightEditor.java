@@ -16,6 +16,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.File;
 import java.lang.ref.WeakReference;
 import java.util.HashMap;
 import java.util.Map;
@@ -31,6 +32,7 @@ final class HighlightEditor extends AlertDialog {
 
     private static final class Pending {
         final String question;
+        String progress;
         WeakReference<HighlightEditor> editor;
 
         Pending(HighlightEditor editor, String question) {
@@ -42,6 +44,7 @@ final class HighlightEditor extends AlertDialog {
     private final InkStore store;
     private final Bitmap excerpt;
     private final EditText comment;
+    private final CheckBox whole;
     private final Button explain, viewChat;
     private final TextView status;
     private Conversation chat;
@@ -84,6 +87,13 @@ final class HighlightEditor extends AlertDialog {
         comment.setText(mark.comment);
         comment.setSelection(comment.length());
         content.addView(comment, -1, -2);
+        whole = new CheckBox(reader);
+        whole.setText(reader.isPhoto() ? R.string.ai_whole_image : R.string.ai_whole);
+        whole.setTextColor(Color.BLACK);
+        whole.setChecked(Delivery.prefs(reader).getBoolean("ai_full_" + mark.document, false));
+        whole.setOnCheckedChangeListener((v, value) -> Delivery.prefs(reader).edit()
+            .putBoolean("ai_full_" + this.mark.document, value).apply());
+        content.addView(whole, -1, -2);
         viewChat = new Button(reader);
         viewChat.setAllCaps(false);
         viewChat.setText(R.string.ai_chat);
@@ -144,6 +154,7 @@ final class HighlightEditor extends AlertDialog {
         boolean running = job != null;
         setCancelable(!saving);
         comment.setEnabled(!saving);
+        whole.setEnabled(!saving && !running);
         for (int button : new int[]{BUTTON_POSITIVE, BUTTON_NEUTRAL, BUTTON_NEGATIVE}) {
             getButton(button).setEnabled(!saving);
         }
@@ -155,9 +166,10 @@ final class HighlightEditor extends AlertDialog {
         int action = hasReply ? R.string.ai_again : R.string.ai_explain;
         explain.setText(failure != 0 && !hasReply ? R.string.ai_retry : action);
         status.setVisibility(running || failure != 0 ? View.VISIBLE : View.GONE);
-        if (running) status.setText(R.string.ai_busy);
+        if (running) status.setText(job.progress == null ? reader.getString(R.string.ai_busy) : job.progress);
         else if (failure != 0) status.setText(failure);
-        if (chat != null) chat.update(running || saving, running ? job.question : "", failure);
+        if (chat != null) chat.update(running || saving, running ? job.question : "", failure,
+            running ? job.progress : null, whole.isChecked());
     }
 
     private void change(Action action) {
@@ -220,10 +232,31 @@ final class HighlightEditor extends AlertDialog {
         Context app = reader.getApplicationContext();
         String prompt = AiSettings.prompt(app);
         String quote = mark.quote;
-        network.execute(() -> request(app, id, prompt, quote, followUp));
+        int page = mark.page + 1;
+        boolean full = whole.isChecked();
+        File file = full ? Files.resolve(app, mark.document) : null;
+        if (!full) {
+            network.execute(() -> request(app, id, prompt, quote, followUp, page, null, null));
+            return;
+        }
+        if (file == null) {
+            complete(app, id, null, R.string.ai_document_error);
+            return;
+        }
+        report(id, app.getString(R.string.ai_preparing));
+        reader.documentText(text -> network.execute(() -> request(app, id, prompt, quote, followUp, page, file, text)));
     }
 
-    private static void request(Context app, long id, String prompt, String quote, String followUp) {
+    private static void report(long id, String text) {
+        Pending job = pending.get(id);
+        if (job == null) return;
+        job.progress = text;
+        HighlightEditor editor = job.editor.get();
+        if (editor != null && editor.isShowing()) editor.update(0);
+    }
+
+    private static void request(Context app, long id, String prompt, String quote, String followUp,
+                                int page, File file, String webText) {
         // This store outlives the activity. Closing the editor cannot interrupt persistence.
         try (InkStore db = new InkStore(app)) {
             JSONObject payload = new JSONObject().put("prompt", prompt);
@@ -238,7 +271,13 @@ final class HighlightEditor extends AlertDialog {
                 payload.put("question", followUp);
                 payload.put("history", history(db, id));
             }
-            String answer = new Delivery(app).explain(payload);
+            Delivery relay = new Delivery(app);
+            if (file != null) {
+                String ident = relay.attach(file, webText, text -> main.post(() -> report(id, text)));
+                payload.put("document", ident).put("page", page);
+                main.post(() -> report(id, app.getString(R.string.ai_reading)));
+            }
+            String answer = relay.explain(payload);
             if (answer.trim().isEmpty()) throw new IOException();
             boolean saved = db.addTurn(id, followUp, answer);
             main.post(() -> complete(app, id, saved ? answer : null, 0));
@@ -246,6 +285,9 @@ final class HighlightEditor extends AlertDialog {
             main.post(() -> complete(app, id, null, failure.message));
         } catch (SQLException failure) {
             main.post(() -> complete(app, id, null, R.string.ai_save_error));
+        } catch (OutOfMemoryError pressure) {
+            PdfPages.trim();
+            main.post(() -> complete(app, id, null, R.string.ai_limit));
         } catch (Exception failure) {
             main.post(() -> complete(app, id, null, R.string.ai_error));
         }

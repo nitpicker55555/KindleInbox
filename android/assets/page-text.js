@@ -1,6 +1,7 @@
-(function(index) {
+(function(index, anchorOnly) {
     // WebView's innerWidth can span all columns. Use the 100vw x 100vh body
     // and the requested column, relative to the same origin as DOM ranges.
+    if (anchorOnly) window.inboxAnchor = null;
     var body = document.body.getBoundingClientRect();
     var w = body.width, h = body.height, left = body.left + index * w;
     var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
@@ -40,6 +41,11 @@
                 continue;
             }
             if (!visible(r) && !wrappedSpace) continue;
+            if (anchorOnly) {
+                if (!/\S/.test(data[start])) continue;
+                window.inboxAnchor = range.cloneRange();
+                return;
+            }
             if (newParagraph && result.length) result.push(null);
             newParagraph = false;
             previousBlock = block;

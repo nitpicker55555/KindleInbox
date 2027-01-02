@@ -21,6 +21,7 @@ public final class Reader extends Activity {
     private static final ExecutorService textWorker = Executors.newSingleThreadExecutor();
     private Future<?> textJob;
     private int textGeneration;
+    private boolean readingHtmlText;
     private InkView image;
     private InkStore store;
     private TextView progress, previous, next;
@@ -31,7 +32,8 @@ public final class Reader extends Activity {
     private HtmlPages html;
     private String id;
     private boolean note, displayed;
-    private int page, count = 1;
+    private int page, count = 1, zoom = 100;
+    private static final int[] TEXT_SIZES = {80, 90, 100, 110, 125, 150, 175, 200};
     private long readingSince = -1;
     private final Runnable checkpoint = () -> saveReading(true);
     private int pendingSaves;
@@ -70,7 +72,7 @@ public final class Reader extends Activity {
     }
 
     void editMark(InkStore.Mark existing, PageText.Selection selection, Bitmap bitmap) {
-        InkStore.Mark mark = existing != null ? existing : new InkStore.Mark(0, id, page, selection.lines, selection.quote, "");
+        InkStore.Mark mark = existing != null ? existing : new InkStore.Mark(0, id, page, zoom, selection.lines, selection.quote, "");
         Bitmap excerpt = null;
         if (mark.quote.isEmpty()) {
             byte[] saved = existing == null ? null : store.preview(mark.id);
@@ -78,6 +80,32 @@ public final class Reader extends Activity {
             if (excerpt == null) excerpt = PageMarks.excerpt(bitmap, mark.regions.get(0));
         }
         present(new HighlightEditor(this, store, mark, excerpt));
+    }
+
+    void documentText(android.webkit.ValueCallback<String> ready) {
+        if (html == null) {
+            ready.onReceiveValue(null);
+            return;
+        }
+        // Read the recovered article across every column, excluding scripts and embedded data.
+        Handler handler = new Handler(Looper.getMainLooper());
+        java.util.concurrent.atomic.AtomicBoolean done = new java.util.concurrent.atomic.AtomicBoolean();
+        Runnable timeout = () -> {
+            if (!done.getAndSet(true)) ready.onReceiveValue(null);
+        };
+        handler.postDelayed(timeout, 20000);
+        html.evaluateJavascript("document.body.innerText", value -> {
+            if (done.getAndSet(true)) return;
+            handler.removeCallbacks(timeout);
+            String text = null;
+            try {
+                if (value != null) {
+                    Object decoded = new JSONTokener(value).nextValue();
+                    if (decoded instanceof String) text = (String) decoded;
+                }
+            } catch (JSONException ignored) { }
+            ready.onReceiveValue(text);
+        });
     }
 
     void replaceMark(InkStore.Mark previous, InkStore.Mark replacement) {
@@ -131,9 +159,10 @@ public final class Reader extends Activity {
 
     void persist(int index, List<InkStore.Stroke> added, List<InkStore.Stroke> removed) {
         pendingSaves++;
+        int layoutZoom = zoom;
         render.execute(() -> {
             try {
-                store.update(id, index, added, removed);
+                store.update(id, index, layoutZoom, added, removed);
                 runOnUiThread(() -> {
                     pendingSaves--;
                     if (!isDestroyed() && !busy && page == index && pendingSaves == 0 && !image.isDirect()) {
@@ -164,7 +193,7 @@ public final class Reader extends Activity {
             Delivery.prefs(this).edit().remove("pending").apply();
         }
         if (!note && file == null) { finish(); return; }
-        if (PdfPages.supports(file)) pdf = new PdfPages(file);
+        if (PdfPages.supports(file)) pdf = new PdfPages(this, file);
         if (note) count = Delivery.prefs(this).getInt("pages_" + id, 1);
         store = new InkStore(this);
         page = getIntent().getIntExtra("page", Delivery.prefs(this).getInt("page_" + id, 0));
@@ -180,7 +209,9 @@ public final class Reader extends Activity {
         FrameLayout sheet = new FrameLayout(this);
         if (HtmlPages.supports(file)) {
             try {
-                html = new HtmlPages(this, file);
+                zoom = getIntent().getIntExtra("zoom", Delivery.prefs(this).getInt("zoom_" + id, 100));
+                getIntent().removeExtra("zoom");
+                html = new HtmlPages(this, file, zoom);
                 sheet.addView(html, HtmlPages.WIDTH, HtmlPages.HEIGHT);
             } catch (RuntimeException unavailable) {
                 Toast.makeText(this, getString(R.string.no_webview), Toast.LENGTH_LONG).show();
@@ -238,7 +269,9 @@ public final class Reader extends Activity {
         long now = SystemClock.uptimeMillis();
         long elapsed = readingSince < 0 ? 0 : now - readingSince;
         readingSince = keepReading ? now : -1;
-        prefs.edit().putInt("page_" + id, page).putInt("pages_" + id, count)
+        SharedPreferences.Editor saved = prefs.edit();
+        if (html != null) saved.putInt("zoom_" + id, zoom);
+        saved.putInt("page_" + id, page).putInt("pages_" + id, count)
             .putLong("read_at_" + id, System.currentTimeMillis())
             .putLong("read_ms_" + id, prefs.getLong("read_ms_" + id, 0) + elapsed).apply();
         if (keepReading) image.postDelayed(checkpoint, 60_000L);
@@ -247,6 +280,7 @@ public final class Reader extends Activity {
     @Override protected void onStop() {
         super.onStop();
         if (pdf != null) PdfPages.clear();
+        if (html != null) html.trim();
         if (image != null) image.releaseCaches();
     }
 
@@ -260,7 +294,13 @@ public final class Reader extends Activity {
         releaseMemory();
     }
 
+    void offerBuffer(Bitmap bitmap, int index, int layoutZoom) {
+        if (html != null) html.offerBuffer(bitmap, index, layoutZoom);
+        else PdfPages.offerBuffer(bitmap);
+    }
+
     private void releaseMemory() {
+        if (html != null) html.trim();
         PdfPages.trim();
         if (image != null) image.releaseCaches();
     }
@@ -272,30 +312,69 @@ public final class Reader extends Activity {
         recreate();
     }
 
+    boolean isHtml() { return html != null; }
+
+    int textZoom() { return zoom; }
+
+    void chooseTextSize() {
+        if (busy || !displayed || html == null) return;
+        String[] labels = new String[TEXT_SIZES.length];
+        int selected = 0;
+        for (int i = 0; i < labels.length; i++) {
+            labels[i] = TEXT_SIZES[i] + "%";
+            if (TEXT_SIZES[i] == zoom) selected = i;
+        }
+        present(new android.app.AlertDialog.Builder(this)
+            .setTitle(R.string.text_layout)
+            .setSingleChoiceItems(labels, selected, (dialog, which) -> {
+                dialog.dismiss();
+                if (zoom != TEXT_SIZES[which]) showHtml(page, TEXT_SIZES[which]);
+            })
+            .setNegativeButton(android.R.string.cancel, null).create());
+    }
+
+    boolean compatiblePdf() { return pdf != null && pdf.compatible(); }
+
+    void togglePdf() {
+        if (busy || pdf == null) return;
+        pdf.toggleRenderer();
+        tools.showTool(image.effectiveTool());
+        show(page);
+    }
+
     void turn(int direction) { show(page + direction); }
 
-    private void show(int requested) {
-        if (busy || requested < 0 || (displayed && requested >= count)) return;
+    private void startLoad() {
         image.finishStroke();
         image.setEnabled(false);
         image.updateBridge();
         busy = true;
+    }
+
+    private void showHtml(int requested, int size) {
+        startLoad();
+        html.load(requested, size, image.getWidth(), image.getHeight(), (bitmap, index, pages) -> {
+            if (bitmap == null) previewFailed();
+            else render.execute(() -> display(bitmap, index, pages, size));
+        });
+    }
+
+    private void show(int requested) {
+        if (busy || requested < 0 || (displayed && requested >= count)) return;
         if (html != null) {
-            html.load(requested, (bitmap, index, pages, text) -> {
-                if (bitmap == null) previewFailed();
-                else render.execute(() -> display(bitmap, index, pages, text));
-            });
+            showHtml(requested, zoom);
             return;
         }
+        startLoad();
         int width = Math.max(1, image.getWidth());
         int height = Math.max(1, image.getHeight());
         render.execute(() -> {
             try {
                 if (note) {
-                    display(null, Math.min(requested, count - 1), count, null);
+                    display(null, Math.min(requested, count - 1), count, 100);
                 } else if (pdf != null) {
                     PdfPages.Page sheet = pdf.load(requested, width, height);
-                    display(sheet.bitmap, sheet.index, sheet.count, null);
+                    display(sheet.bitmap, sheet.index, sheet.count, 100);
                 } else {
                     BitmapFactory.Options options = new BitmapFactory.Options();
                     options.inJustDecodeBounds = true;
@@ -307,7 +386,7 @@ public final class Reader extends Activity {
                     }
                     Bitmap bitmap = BitmapFactory.decodeFile(file.getPath(), options);
                     if (bitmap == null) throw new IOException();
-                    display(bitmap, 0, 1, null);
+                    display(bitmap, 0, 1, 100);
                 }
             } catch (OutOfMemoryError pressure) {
                 PdfPages.trim();
@@ -332,12 +411,12 @@ public final class Reader extends Activity {
         Toast.makeText(this, message, Toast.LENGTH_LONG).show();
     }
 
-    private void display(Bitmap bitmap, int index, int pages, String htmlText) {
+    private void display(Bitmap bitmap, int index, int pages, int layoutZoom) {
         List<InkStore.Stroke> ink;
         List<InkStore.Mark> marks;
         try {
-            ink = store.load(id, index);
-            marks = store.marks(id, index);
+            ink = store.load(id, index, layoutZoom);
+            marks = store.marks(id, index, layoutZoom);
         } catch (SQLException failure) {
             runOnUiThread(this::previewFailed);
             return;
@@ -347,11 +426,15 @@ public final class Reader extends Activity {
                 if (pdf == null && bitmap != null) bitmap.recycle();
                 return;
             }
+            boolean reflow = zoom != layoutZoom;
+            int direction = index < page && !reflow ? -1 : 1;
             image.display(bitmap, index, ink, marks, focusMark);
+            zoom = layoutZoom;
+            if (reflow) tools.showTool(image.effectiveTool());
             image.setEnabled(true);
             image.updateBridge();
             updateSaveStatus();
-            if (!displayed) {
+            if (!displayed || reflow) {
                 // Let Android commit the new page and its ink before requesting GC16.
                 image.postOnAnimation(() -> image.postDelayed(() -> {
                     if (visible == this && !isFinishing()) DirectInk.fullRefresh();
@@ -377,7 +460,15 @@ public final class Reader extends Activity {
             textGeneration++;
             if (textJob != null) textJob.cancel(false);
             textJob = null;
-            if (html != null) loadText(htmlText);
+            readingHtmlText = false;
+            if (html != null) {
+                int token = textGeneration;
+                image.postDelayed(() -> {
+                    if (visible == this && !busy && token == textGeneration && !writing()) {
+                        html.prepare(index + direction);
+                    }
+                }, 250);
+            }
             if (pdf != null && index + 1 < pages) {
                 image.postDelayed(() -> {
                     if (visible == this && !busy && page == index && textJob == null) {
@@ -388,8 +479,19 @@ public final class Reader extends Activity {
         });
     }
 
-    void requestPdfText() {
-        if (pdf != null && textJob == null) loadText(null);
+    void requestText() {
+        if (busy || textJob != null || readingHtmlText) return;
+        if (html == null) {
+            if (pdf != null) loadText(null);
+            return;
+        }
+        readingHtmlText = true;
+        int token = textGeneration;
+        html.readText(page, data -> {
+            if (isDestroyed() || token != textGeneration) return;
+            readingHtmlText = false;
+            if (!busy) loadText(data);
+        });
     }
 
     private void loadText(String htmlText) {

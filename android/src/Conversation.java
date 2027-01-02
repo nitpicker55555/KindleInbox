@@ -116,13 +116,14 @@ final class Conversation extends Dialog {
         return button;
     }
 
-    void update(boolean busy, String sending, int failure) {
+    void update(boolean busy, String sending, int failure, String progress, boolean full) {
+        question.setHint(full ? R.string.ai_input_full : R.string.ai_input);
         if (!sending.isEmpty() && question.length() == 0) question.setText(sending);
         question.setEnabled(!busy);
         ask.setEnabled(!busy);
         ask.setText(failure == 0 ? R.string.ai_ask : R.string.ai_retry);
         status.setVisibility(busy || failure != 0 ? View.VISIBLE : View.GONE);
-        if (busy) status.setText(R.string.ai_busy);
+        if (busy) status.setText(progress == null ? reader.getString(R.string.ai_busy) : progress);
         else if (failure != 0) status.setText(failure);
     }
 

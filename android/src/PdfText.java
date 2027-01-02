@@ -1,38 +1,54 @@
 package fun.puzhen.paperinbox;
 
 import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Path;
 import com.tom_roush.fontbox.cmap.CMapParser;
 import com.tom_roush.fontbox.ttf.GlyphData;
 import com.tom_roush.fontbox.ttf.GlyphTable;
 import com.tom_roush.fontbox.ttf.TrueTypeFont;
 import com.tom_roush.fontbox.ttf.WGL4Names;
+import com.tom_roush.harmony.awt.geom.AffineTransform;
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader;
 import com.tom_roush.pdfbox.cos.COSBase;
 import com.tom_roush.pdfbox.cos.COSName;
 import com.tom_roush.pdfbox.cos.COSStream;
 import com.tom_roush.pdfbox.io.MemoryUsageSetting;
 import com.tom_roush.pdfbox.pdmodel.PDDocument;
+import com.tom_roush.pdfbox.pdmodel.PDPage;
 import com.tom_roush.pdfbox.pdmodel.PDPageTree;
+import com.tom_roush.pdfbox.pdmodel.common.PDRectangle;
 import com.tom_roush.pdfbox.pdmodel.font.PDCIDFontType2;
 import com.tom_roush.pdfbox.pdmodel.font.PDFont;
+import com.tom_roush.pdfbox.pdmodel.font.PDSimpleFont;
 import com.tom_roush.pdfbox.pdmodel.font.PDType0Font;
+import com.tom_roush.pdfbox.pdmodel.font.PDType1CFont;
+import com.tom_roush.pdfbox.pdmodel.font.PDType1Font;
 import com.tom_roush.pdfbox.pdmodel.font.encoding.GlyphList;
 import com.tom_roush.pdfbox.text.PDFTextStripper;
 import com.tom_roush.pdfbox.text.TextPosition;
+import com.tom_roush.pdfbox.util.Matrix;
+import com.tom_roush.pdfbox.util.Vector;
 import java.io.*;
 import java.text.Normalizer;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Only open PDFBox for a selection. Keep just the current page's glyphs afterwards. */
+/** Read one page at a time. Release PDFBox font resources after each pass. */
 final class PdfText {
+    private static PDDocument open(Context context, File file) throws IOException {
+        PDFBoxResourceLoader.init(context.getApplicationContext());
+        MemoryUsageSetting memory = MemoryUsageSetting.setupMixed(2L << 20);
+        memory.setTempDir(context.getCacheDir());
+        return PDDocument.load(file, memory);
+    }
+
     static PageText read(Context context, File file, int page) {
         try {
-            PDFBoxResourceLoader.init(context.getApplicationContext());
-            MemoryUsageSetting memory = MemoryUsageSetting.setupMixed(2L << 20);
-            memory.setTempDir(context.getCacheDir());
-            try (PDDocument document = PDDocument.load(file, memory)) {
+            try (PDDocument document = open(context, file)) {
                 if (!document.getCurrentAccessPermission().canExtractContent()) return new PageText();
                 Strip strip = new Strip(page);
                 strip.writeText(document, new StringWriter());
@@ -44,6 +60,30 @@ final class PdfText {
             return new PageText();
         } catch (IOException | RuntimeException | LinkageError unavailable) {
             return new PageText();
+        }
+    }
+
+    // Preserve the platform renderer's images and charts. For old builds that drop
+    // Type 1 letters, draw only the embedded outlines at their PDF coordinates.
+    static void restoreOutlines(Context context, File file, int index, Bitmap target) {
+        try (PDDocument document = open(context, file)) {
+            PDPage page = document.getPage(index);
+            PDRectangle box = page.getCropBox();
+            Canvas canvas = new Canvas(target);
+            int rotation = page.getRotation();
+            boolean sideways = rotation == 90 || rotation == 270;
+            canvas.translate(target.getWidth() / 2f, target.getHeight() / 2f);
+            canvas.rotate(rotation);
+            canvas.scale((sideways ? target.getHeight() : target.getWidth()) / box.getWidth(),
+                -(sideways ? target.getWidth() : target.getHeight()) / box.getHeight());
+            canvas.translate(-box.getLowerLeftX() - box.getWidth() / 2, -box.getLowerLeftY() - box.getHeight() / 2);
+            Strip strip = new Strip(index);
+            strip.canvas = canvas;
+            strip.writeText(document, new StringWriter());
+        } catch (OutOfMemoryError pressure) {
+            PdfPages.trim();
+        } catch (IOException | RuntimeException | LinkageError unsupported) {
+            // The native bitmap is already available.
         }
     }
 
@@ -115,6 +155,9 @@ final class PdfText {
         private final int page;
         private final Map<PDFont, Mapping> mappings = new IdentityHashMap<>();
         private TextPosition previous;
+        private Canvas canvas;
+        private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path placed = new Path();
 
         Strip(int page) throws IOException {
             this.page = page;
@@ -125,6 +168,23 @@ final class PdfText {
 
         @Override protected void processPages(PDPageTree pages) throws IOException {
             processPage(pages.get(page));
+        }
+
+        @Override protected void showGlyph(Matrix text, PDFont font, int code, Vector advance) throws IOException {
+            if (canvas == null) {
+                super.showGlyph(text, font, code, advance);
+                return;
+            }
+            if (!(font instanceof PDType1Font || font instanceof PDType1CFont) || !font.isEmbedded()
+                    || !getGraphicsState().getTextState().getRenderingMode().isFill()) return;
+            PDSimpleFont simple = (PDSimpleFont) font;
+            Path glyph = simple.getPath(simple.getEncoding().getName(code));
+            if (glyph == null || glyph.isEmpty()) return;
+            AffineTransform position = text.createAffineTransform();
+            position.concatenate(font.getFontMatrix().createAffineTransform());
+            // Type 1 paths are shared by every occurrence. Transform into a separate path.
+            glyph.transform(position.toMatrix(), placed);
+            canvas.drawPath(placed, fill);
         }
 
         @Override protected void processTextPosition(TextPosition glyph) {

@@ -32,10 +32,13 @@ final class HtmlPages extends WebView {
         + "table{width:100%!important;table-layout:fixed}th,td{white-space:normal!important;word-wrap:break-word}"
         + "pre,pre code{white-space:pre-wrap!important;word-break:break-all}"
         + ".scroll,pre{overflow:visible!important}</style>";
-    interface Result { void ready(Bitmap bitmap, int page, int count, String text); }
+    interface Result { void ready(Bitmap bitmap, int page, int count); }
     private final String recovery, extraction;
     private Result result;
-    private int requested;
+    private int requested, pages, generation, rasterScale;
+    // At most one extra page. A recycled display buffer can also be the previous page.
+    private Bitmap spare;
+    private int prepared = -1, capturing = -1;
     private boolean loaded, failed, closed;
 
     static boolean supports(File file) {
@@ -51,7 +54,7 @@ final class HtmlPages extends WebView {
         return result.toString();
     }
 
-    HtmlPages(Context context, File file) {
+    HtmlPages(Context context, File file, int zoom) {
         super(context);
         recovery = script("recover-wechat.js");
         extraction = script("page-text.js");
@@ -61,7 +64,7 @@ final class HtmlPages extends WebView {
         setFocusable(false);
         setInitialScale(SCALE * 100);
         WebSettings settings = getSettings();
-        settings.setTextZoom(100);
+        settings.setTextZoom(zoom);
         settings.setJavaScriptEnabled(false);
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
@@ -74,7 +77,7 @@ final class HtmlPages extends WebView {
                         InputStream css = new ByteArrayInputStream(STYLE.getBytes(StandardCharsets.UTF_8));
                         InputStream document = new SequenceInputStream(new FileInputStream(file), css);
                         // The document cannot run scripts, load subframes or access a network. Only
-                        // the two reader-owned evaluateJavascript calls inspect the offline layout.
+                        // reader-owned evaluateJavascript calls inspect the offline layout.
                         String policy = "default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:; "
                             + "script-src 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'";
                         return new WebResourceResponse("text/html", "UTF-8", 200, "OK",
@@ -101,54 +104,139 @@ final class HtmlPages extends WebView {
         });
     }
 
-    void load(int index, Result callback) {
+    void load(int index, int zoom, int width, int height, Result callback) {
+        if (rasterScale == 0) rasterScale = Math.max(1, Math.min(WIDTH / 3, Math.min(width / 3, height / 4)));
+        if (zoom != getSettings().getTextZoom()) trim();
         requested = index;
         result = callback;
-        if (loaded) afterLayout();
-        else {
+        if (!loaded) {
             failed = false;
             loadUrl(SOURCE);
+        } else if (zoom != getSettings().getTextZoom()) {
+            // Read the anchor only when changing size. Turning a page needs no DOM traversal.
+            evaluateJavascript(extraction + "(" + index + ",true)", ignored -> {
+                if (closed) return;
+                getSettings().setTextZoom(zoom);
+                whenRendered(() -> restoreAnchor(index));
+            });
+        } else {
+            showColumn();
         }
+    }
+
+    private void restoreAnchor(int index) {
+        evaluateJavascript("(function(){var a=window.inboxAnchor, b=document.body.getBoundingClientRect();"
+            + "return a ? Math.floor((a.getBoundingClientRect().left-b.left)/b.width) : -1;})()",
+            value -> {
+                if (closed) return;
+                try {
+                    int anchor = Integer.parseInt(value);
+                    if (anchor >= 0 && index > 0) requested = anchor;
+                } catch (NumberFormatException ignored) { }
+                afterLayout();
+            });
+    }
+
+    void readText(int index, ValueCallback<String> ready) {
+        evaluateJavascript(extraction + "(" + index + ")", ready);
     }
 
     private void afterLayout() {
         whenRendered(() -> {
-            int count = Math.max(1, Math.round((float) computeHorizontalScrollRange() / getWidth()));
-            int index = Math.min(requested, count - 1);
-            scrollTo(index * getWidth(), 0);
-            whenRendered(() -> capture(index, count));
+            pages = Math.max(1, Math.round((float) computeHorizontalScrollRange() / getWidth()));
+            showColumn();
         });
     }
 
+    private void showColumn() {
+        int index = Math.min(requested, pages - 1);
+        if (prepared == index) {
+            Bitmap bitmap = spare;
+            spare = null;
+            prepared = -1;
+            deliver(bitmap, index);
+        } else if (capturing != index) {
+            capture(index);
+        }
+    }
+
     private void whenRendered(Runnable action) {
-        postVisualStateCallback(0, new VisualStateCallback() {
+        int token = generation;
+        postVisualStateCallback(token, new VisualStateCallback() {
             @Override public void onComplete(long id) {
-                if (!closed && result != null) action.run();
+                if (!closed && generation == token) action.run();
             }
         });
     }
 
-    private void capture(int index, int count) {
-        Bitmap bitmap = Bitmap.createBitmap(getWidth(), getHeight(), Bitmap.Config.ARGB_8888);
-        Canvas canvas = new Canvas(bitmap);
-        canvas.translate(-getScrollX(), 0);
-        draw(canvas);
-        evaluateJavascript(extraction + "(" + index + ")", text -> {
-            if (closed || result == null) { bitmap.recycle(); return; }
-            Result callback = result;
-            result = null;
-            callback.ready(bitmap, index, count, text);
+    void prepare(int index) {
+        if (closed || result != null || index < 0 || index >= pages || prepared == index || capturing == index
+                || PdfPages.limited()) return;
+        capture(index);
+    }
+
+    void offerBuffer(Bitmap bitmap, int index, int zoom) {
+        if (closed || spare != null || capturing >= 0 || zoom != getSettings().getTextZoom() || PdfPages.limited()) return;
+        spare = bitmap;
+        prepared = index;
+    }
+
+    void trim() {
+        if (result == null) {
+            generation++;
+            capturing = -1;
+        }
+        prepared = -1;
+        spare = null;
+    }
+
+    private void capture(int index) {
+        // If a turn overtakes a speculative capture, only the latest scroll may publish a bitmap.
+        generation++;
+        capturing = index;
+        prepared = -1;
+        scrollTo(index * getWidth(), 0);
+        whenRendered(() -> {
+            capturing = -1;
+            Bitmap bitmap = spare;
+            spare = null;
+            prepared = -1;
+            try {
+                if (bitmap == null) {
+                    bitmap = Bitmap.createBitmap(3 * rasterScale, 4 * rasterScale, Bitmap.Config.RGB_565);
+                }
+                bitmap.eraseColor(android.graphics.Color.WHITE);
+                Canvas canvas = new Canvas(bitmap);
+                canvas.scale((float) bitmap.getWidth() / getWidth(), (float) bitmap.getHeight() / getHeight());
+                canvas.translate(-getScrollX(), 0);
+                draw(canvas);
+            } catch (OutOfMemoryError pressure) {
+                PdfPages.trim();
+                if (result != null) fail();
+                return;
+            }
+            if (result != null) deliver(bitmap, index);
+            else {
+                spare = bitmap;
+                prepared = index;
+            }
         });
+    }
+
+    private void deliver(Bitmap bitmap, int index) {
+        Result callback = result;
+        result = null;
+        callback.ready(bitmap, index, pages);
     }
 
     private void fail() {
         failed = true;
-        if (result != null) result.ready(null, 0, 0, null);
-        result = null;
+        if (result != null) deliver(null, 0);
     }
 
     void close() {
         closed = true;
+        spare = null;
         result = null;
         if (getParent() != null) ((android.view.ViewGroup) getParent()).removeView(this);
         destroy();

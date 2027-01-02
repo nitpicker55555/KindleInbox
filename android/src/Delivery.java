@@ -119,17 +119,7 @@ final class Delivery {
             }
             int status = http.getResponseCode();
             if (status == 409 && path.equals("/pair")) throw new Failure(R.string.sync_pairing);
-            if (status != 200 && path.equals("/explain")) {
-                switch (status) {
-                    case 402: throw new Failure(R.string.ai_credit);
-                    case 413: throw new Failure(R.string.ai_limit);
-                    case 429: throw new Failure(R.string.ai_rate);
-                    case 403:
-                    case 404:
-                    case 503: throw new Failure(R.string.ai_config);
-                    default: throw new Failure(R.string.ai_error);
-                }
-            }
+            if (status != 200 && (path.equals("/explain") || path.startsWith("/context/"))) throw aiFailure(status);
             if (status != 200) throw new Failure(R.string.sync_http, Integer.toString(status));
             try (BufferedReader reader = new BufferedReader(new InputStreamReader(http.getInputStream(), StandardCharsets.UTF_8))) {
                 return new JSONObject(reader.readLine());
@@ -318,6 +308,85 @@ final class Delivery {
         if (reply != null) reply.writeBytes("saved " + id + "\n");
         else request("/ack/" + id, new JSONObject().put("sha256", sha));
     }
+
+    private static Failure aiFailure(int status) {
+        switch (status) {
+            case 402: return new Failure(R.string.ai_credit);
+            case 413: return new Failure(R.string.ai_limit);
+            case 429: return new Failure(R.string.ai_rate);
+            case 403:
+            case 404:
+            case 503: return new Failure(R.string.ai_config);
+            case 409:
+            case 422: return new Failure(R.string.ai_document_error);
+            default: return new Failure(R.string.ai_error);
+        }
+    }
+
+    // Upload the original separately from the prompt, in fixed-size buffers. A digest
+    // identifies the parsed file on the paired relay for subsequent highlights.
+    String attach(File file, String webText, java.util.function.Consumer<String> progress) throws Exception {
+        if (server.isEmpty()) throw new Failure(R.string.ai_config);
+        if (file == null) throw new Failure(R.string.ai_document_error);
+        String name = file.getName();
+        String kind = name.substring(name.lastIndexOf('.') + 1).toLowerCase(java.util.Locale.US);
+        if (kind.equals("jpeg")) kind = "jpg";
+        byte[] text = null;
+        if (HtmlPages.supports(file)) {
+            if (webText == null || webText.trim().isEmpty()) throw new Failure(R.string.ai_document_error);
+            kind = "txt";
+            text = webText.getBytes(StandardCharsets.UTF_8);
+        }
+        long size = text == null ? file.length() : text.length;
+        int limit = kind.equals("pdf") ? 100 : kind.equals("txt") ? 8 : 64;
+        if (size > (limit * 1024L * 1024L)) throw new Failure(R.string.ai_limit);
+        String ident = text == null ? checksum(file) : hex(MessageDigest.getInstance("SHA-256").digest(text));
+        String path = "/context/" + ident;
+        String state = request(path, null).getString("state");
+        if (state.equals("ready")) return ident;
+        if (!state.equals("processing")) {
+            HttpURLConnection http = connect(path);
+            try {
+                http.setRequestMethod("PUT");
+                http.setDoOutput(true);
+                http.setFixedLengthStreamingMode(size);
+                http.setRequestProperty("X-Document-Type", kind);
+                http.setRequestProperty("Content-Type", "application/octet-stream");
+                try (InputStream source = text == null ? new FileInputStream(file) : new ByteArrayInputStream(text);
+                     OutputStream out = http.getOutputStream()) {
+                    byte[] buf = new byte[65536];
+                    long sent = 0, reportAt = 0;
+                    int count;
+                    while ((count = source.read(buf)) != -1) {
+                        out.write(buf, 0, count);
+                        sent += count;
+                        long now = SystemClock.uptimeMillis();
+                        if (now >= reportAt || sent == size) {
+                            progress.accept(context.getString(R.string.ai_upload, (int) (100L * sent / size)));
+                            reportAt = now + 800;
+                        }
+                    }
+                }
+                int status = http.getResponseCode();
+                if (status != 200) throw aiFailure(status);
+            } finally {
+                http.disconnect();
+            }
+        }
+        progress.accept(context.getString(R.string.ai_parsing));
+        long deadline = SystemClock.elapsedRealtime() + 300_000;
+        while (SystemClock.elapsedRealtime() < deadline) {
+            JSONObject result = request(path, null);
+            switch (result.getString("state")) {
+                case "ready": return ident;
+                case "failed": throw aiFailure(result.getInt("error"));
+                case "processing": Thread.sleep(1500); break;
+                default: throw new Failure(R.string.ai_document_error);
+            }
+        }
+        throw new Failure(R.string.ai_document_error);
+    }
+
 
     String explain(JSONObject selection) throws Exception {
         if (server.isEmpty()) throw new Failure(R.string.ai_config);

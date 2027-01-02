@@ -1,9 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="ai_document_error">Could not process the document. Retry or deselect full context to use just the selection.</string>
+    <string name="ai_reading">Answering with the full document…</string>
+    <string name="ai_parsing">DeepSeek is parsing the document. You can close this window.</string>
+    <string name="ai_upload">Uploading document · %1$d%%</string>
+    <string name="ai_preparing">Checking document…</string>
+    <string name="ai_input_full">Ask about the full document…</string>
+    <string name="ai_whole_image">Include the full image for DeepSeek</string>
+    <string name="ai_whole">Include the full document for DeepSeek</string>
+    <string name="text_size">Text size\n%1$d%%</string>
+    <string name="text_layout">Text size · Ink and highlights stay at their original size</string>
+    <string name="pdf_compat">Compat</string>
     <string name="ai_settings">AI settings</string>
     <string name="ai_prompt">System prompt</string>
     <string name="ai_default">Restore default</string>
-    <string name="ai_note">DeepSeek V4.1 Flash · Explaining sends the prompt and selection (text or cropped image) through your paired relay to DeepSeek. Follow-ups include the current explanation and recent conversation. Your notes stay on this device.</string>
+    <string name="ai_note">DeepSeek receives the selection, instructions and relevant conversation via your relay. Full context also sends the PDF, original image or article text. Uploaded files expire after one hour. PDF parsing may incur extra charges. Notes stay on this device.</string>
     <string name="ai_ask">Ask follow-up</string>
     <string name="ai_input">Ask another question…</string>
     <string name="ai_question">My question</string>
@@ -18,7 +29,7 @@
     <string name="ai_again">Explain again</string>
     <string name="ai_busy">Generating a reply… You can close this window.</string>
     <string name="ai_error">Could not get a reply. Check your connection and retry.</string>
-    <string name="ai_limit">Selection too large. Try a smaller area.</string>
+    <string name="ai_limit">Document or selection too large. Deselect full context or select less text.</string>
     <string name="ai_config">Configure the relay and its DeepSeek key first.</string>
     <string name="ai_credit">Insufficient DeepSeek balance.</string>
     <string name="ai_rate">DeepSeek is busy. Please try again later.</string>

@@ -12,6 +12,7 @@ final class WritingTools extends ScrollView {
     private final InkView page;
     private final LinearLayout tools;
     private final TextView handle, read, area, pen, erase, export, status;
+    private final TextView compatibility, fontSize;
     private final View[] widths = new View[WIDTHS.length];
 
     WritingTools(Reader reader, InkView page) {
@@ -70,6 +71,9 @@ final class WritingTools extends ScrollView {
             tools.addView(sample, -1, dp(37));
         }
         rule();
+        fontSize = reader.isHtml() ? add("", v -> reader.chooseTextSize()) : null;
+        if (fontSize != null) fontSize.setTextSize(13);
+        compatibility = reader.isPdf() ? add(reader.getString(R.string.pdf_compat), v -> reader.togglePdf()) : null;
         add(reader.getString(R.string.undo), v -> page.undo());
         export = add(reader.getString(R.string.export_page), v -> reader.exportPage());
         export.setTextSize(13);
@@ -145,6 +149,8 @@ final class WritingTools extends ScrollView {
     }
 
     void showTool(InkView.Tool tool) {
+        if (fontSize != null) fontSize.setText(reader.getString(R.string.text_size, reader.textZoom()));
+        if (compatibility != null) mark(compatibility, reader.compatiblePdf());
         mark(read, tool == InkView.Tool.READ);
         mark(area, tool == InkView.Tool.AREA);
         mark(pen, tool == InkView.Tool.PEN);

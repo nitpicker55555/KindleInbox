@@ -18,6 +18,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import quote, unquote, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
 
+import arxiv_article
 import local_send
 
 CONFIG = Path(os.environ.get('PAPER_INBOX_HOME', Path.home() / '.paper-inbox')).expanduser()
@@ -109,6 +110,10 @@ def prepare(value, folder, raw):
         return file, safe_name(file.name), None
     if not url.hostname or '@' in url.netloc:
         raise ValueError('请输入不含账号密码的 HTTP(S) URL')
+    paper = arxiv_article.paper_id(url)
+    if paper and not raw:
+        file, name = arxiv_article.prepare(paper, folder)
+        return file, safe_name(name), 'arxiv.org'
     # urllib expects ASCII request targets. Preserve escapes in already encoded links.
     host = url.hostname.encode('idna').decode('ascii')
     if ':' in host:
@@ -129,7 +134,9 @@ def prepare(value, folder, raw):
         final_host = urlsplit(response.url).hostname
         if raw or mime not in ('text/html', 'application/xhtml+xml'):
             name = response.headers.get_filename() or Path(unquote(urlsplit(response.url).path)).name or '下载'
-            if not Path(name).suffix:
+            if mime == 'application/pdf' and not name.lower().endswith('.pdf'):
+                name += '.pdf'
+            elif not Path(name).suffix:
                 name += mimetypes.guess_extension(mime) or ''
             dest = folder / 'download'
             with dest.open('wb') as output:
@@ -244,6 +251,8 @@ def main():
             print('任务 ID ' + ident, file=sys.stderr, flush=True)
             auto = not args.quiet and index == len(args.items) - 1
             target = args.name or name
+            if file in (Path(temp) / 'paper.html', Path(temp) / 'paper.pdf'):
+                target = str(Path(target).with_suffix(file.suffix))
             if file == Path(temp) / 'page.pdf' and Path(target).suffix.lower() in ('.html', '.htm'):
                 target = str(Path(target).with_suffix('.pdf'))
             row = upload(file, safe_name(target), auto, ident, progress=args.progress, direct=not args.queue,
