@@ -36,6 +36,16 @@ python3 kindle-push/scripts/push.py --status
 - 收件箱可按日期、设备、类型和网站来源筛选，支持收藏、长按多选删除和统一回看标注。收到多份文件时默认请求打开最后一份。阅读器可关闭「自动打开新收到的文档」，系统后台启动限制也可能要求先打开收件箱。
 - PDF、HTML 和图片可直接阅读。长按文字并拖动选择范围，可添加文字注释。扫描件等缺少文字层的页面可保留截图摘录。手写、批注保存在阅读器本地，可从悬浮工具栏导出当前页。长按已打开的图片可编辑锁屏壁纸。
 
+## 标注与 AI 对话
+
+1. 长按选中文字，或点侧栏「框选」后在图片、扫描件或图表上拖出矩形。点「AI 解释」即可阅读中文详解。可以在「设置 → AI 设置」修改或恢复系统提示词。
+2. 在页面底部输入问题，点「发送追问」。左右滑动或点「上一页 / 下一页」连续翻阅每轮问答，页码按屏幕大小计算。「首轮」和「最新」可直接跳转。标题、列表、代码、粗体和表格按 Markdown 排版。
+3. 点「返回标注」继续编辑自己的注释，点「保存」。以后从原页或「标注」列表打开该标注，点「查看 AI 对话」即可离线回看。重新解释会开始一段新对话，旧记录仍可翻阅。删除标注或文件会一并删除关联对话。
+
+生成回复需要联网，并在自建中转上启用 DeepSeek。个人注释保存在本机。局域网直传和普通标注可独立使用。[中转配置说明](docs/relay.md#ai)
+
+Highlight text or use **Select** to crop an image. Choose **Explain with AI**, then **Ask follow-up**. Swipe left or right through the whole conversation, including Markdown tables. Open a highlight and choose **View AI conversation** to read it offline. Edit the default Chinese instructions under **Settings → AI settings**. New replies require a paired HTTPS relay with a server-side DeepSeek key. Personal notes stay on your reader.
+
 ## 命令行与 Agent
 
 ```sh
@@ -65,8 +75,8 @@ python3 android/build.py
 python3 android/build.py --pad
 ```
 
-脚本会下载并校验 PdfBox-Android，生成 `build/KindleInbox.apk` 和 `build/KindleShare.apk`。首次构建会在 `~/.paper-inbox-signing/` 生成本地签名，可用 `PAPER_SIGNING_DIR` 指定其他目录。后续覆盖安装需要沿用同一签名。自行构建的 APK 和 Releases 签名不同。
+脚本会下载并校验 PdfBox-Android、Markwon 和 commonmark-java，生成 `build/KindleInbox.apk` 和 `build/KindleShare.apk`。首次构建会在 `~/.paper-inbox-signing/` 生成本地签名，可用 `PAPER_SIGNING_DIR` 指定其他目录。后续覆盖安装需要沿用同一签名。自行构建的 APK 和 Releases 签名不同。
 
 ## 许可
 
-项目原创代码使用 [MIT 许可证](LICENSE)。阅读端内置 PdfBox-Android 2.0.27.0，第三方许可和声明见 [PDFBox.txt](android/licenses/PDFBox.txt)，并随阅读端 APK 分发。
+项目原创代码使用 [MIT 许可证](LICENSE)。阅读端内置 PdfBox-Android 2.0.27.0、Markwon 4.6.2 和 commonmark-java 0.13.0。第三方许可和声明随阅读端 APK 分发，详见 [PDFBox.txt](android/licenses/PDFBox.txt) 和 [Markdown.txt](android/licenses/Markdown.txt)。

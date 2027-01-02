@@ -10,7 +10,7 @@ import java.util.Collections;
 import java.util.List;
 
 final class InkView extends View {
-    enum Tool { READ, PEN, ERASE }
+    enum Tool { READ, AREA, PEN, ERASE }
     private final Reader reader;
     private final DirectInk bridge = new DirectInk();
     private final RectF paper = new RectF();
@@ -144,7 +144,7 @@ final class InkView extends View {
         syncPanel();
         boolean enabled = false;
         // Arm before contact, including when fingers are used to turn pages.
-        if (active && hasWindowFocus() && isEnabled() && effectiveTool() != Tool.ERASE && strokes != null && !paper.isEmpty()) {
+        if (active && hasWindowFocus() && isEnabled() && tool != Tool.AREA && effectiveTool() != Tool.ERASE && strokes != null && !paper.isEmpty()) {
             Rect screen = new Rect();
             paper.round(screen);
             screen.right = Math.min(screen.right, toolBoundary);
@@ -392,8 +392,45 @@ final class InkView extends View {
         }
     }
 
+    private void selectArea(MotionEvent event) {
+        int action = event.getActionMasked();
+        if (action == MotionEvent.ACTION_CANCEL) {
+            pointer = -1;
+            dismissSelection();
+            return;
+        }
+        if (action == MotionEvent.ACTION_DOWN) {
+            navigating = false;
+            if (background == null || !paper.contains(event.getX(), event.getY())) return;
+            pointer = event.getPointerId(0);
+            touchX = event.getX();
+            touchY = event.getY();
+            marks.selection = new PageText.Selection(Collections.singletonList(new RectF()), "");
+        }
+        int index = event.findPointerIndex(pointer);
+        if (index < 0 || marks.selection == null) return;
+        float x = Math.min(paper.right, Math.max(paper.left, event.getX(index)));
+        float y = Math.min(paper.bottom, Math.max(paper.top, event.getY(index)));
+        RectF area = marks.selection.lines.get(0);
+        area.set(pageX(touchX), pageY(touchY), pageX(x), pageY(y));
+        area.sort();
+        invalidate();
+        if (action != MotionEvent.ACTION_UP && action != MotionEvent.ACTION_POINTER_UP) return;
+        if (event.getActionIndex() != index) return;
+        pointer = -1;
+        PageText.Selection selection = marks.selection;
+        dismissSelection();
+        if (area.width() * paper.width() < slop || area.height() * paper.height() < slop) return;
+        select(Tool.READ);
+        reader.editMark(null, selection, background);
+    }
+
     @Override public boolean onTouchEvent(MotionEvent event) {
         if (!isEnabled() || strokes == null || paper.isEmpty()) return true;
+        if (tool == Tool.AREA) {
+            selectArea(event);
+            return true;
+        }
         int action = event.getActionMasked();
         int index = event.getActionIndex();
         if (action == MotionEvent.ACTION_POINTER_DOWN || action == MotionEvent.ACTION_DOWN) dismissSelection();

@@ -96,8 +96,9 @@ final class MarkList extends ListView {
             boolean first = position == 0 || !source(getItem(position - 1)).equals(group);
             row.group.setVisibility(first ? VISIBLE : GONE);
             row.group.setText(group);
-            row.title.setText(inbox.getString(R.string.mark_page,
-                item.optString("display_name", item.optString("name")), mark.page + 1));
+            String title = inbox.getString(R.string.mark_page,
+                item.optString("display_name", item.optString("name")), mark.page + 1);
+            row.title.setText(mark.hasReply ? inbox.getString(R.string.ai_marked, title) : title);
             row.comment.setText(mark.comment);
             row.comment.setVisibility(mark.comment.isEmpty() ? GONE : VISIBLE);
             // Keep only visible excerpts decoded, regardless of how many marks are saved.
@@ -106,7 +107,10 @@ final class MarkList extends ListView {
             row.excerpt.setVisibility(mark.quote.isEmpty() ? VISIBLE : GONE);
             if (mark.quote.isEmpty()) {
                 byte[] preview = store.preview(mark.id);
-                row.excerpt.setImageBitmap(preview == null ? null : BitmapFactory.decodeByteArray(preview, 0, preview.length));
+                BitmapFactory.Options options = new BitmapFactory.Options();
+                options.inSampleSize = 2;
+                row.excerpt.setImageBitmap(preview == null ? null :
+                    BitmapFactory.decodeByteArray(preview, 0, preview.length, options));
             }
             return row;
         }

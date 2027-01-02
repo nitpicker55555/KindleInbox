@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Single-reader delivery queue, behind a loopback-only HTTPS tunnel."""
+import base64
 import hashlib
+import http.client
 import hmac
 import json
 import os
@@ -140,6 +142,77 @@ def finish(ident):
         return job(ident)
 
 
+# Only the paired reader can request an explanation. Keep content out of the queue.
+AI_SLOTS = threading.BoundedSemaphore(2)
+
+
+def conversation(payload, prompt, content):
+    messages = [{'role': 'system', 'content': prompt}, {'role': 'user', 'content': content}]
+    history = payload.get('history', [])
+    question = payload.get('question', '')
+    require(isinstance(history, list) and len(history) <= 13)
+    require(isinstance(question, str) and len(question) <= 4096 and bool(question.strip()) == bool(history))
+    for index, turn in enumerate(history):
+        require(isinstance(turn, dict))
+        previous, answer = turn.get('question'), turn.get('answer')
+        require(isinstance(previous, str) and len(previous) <= 4096)
+        require(isinstance(answer, str) and 0 < len(answer.strip()) <= 65536)
+        if index == 0:
+            require(previous == '')
+        else:
+            require(previous.strip())
+            messages.append({'role': 'user', 'content': previous})
+        messages.append({'role': 'assistant', 'content': answer})
+    if history:
+        messages.append({'role': 'user', 'content': question})
+    return messages
+
+
+def explain(payload):
+    require(isinstance(payload, dict))
+    prompt = payload.get('prompt')
+    quote = payload.get('quote', '')
+    image = payload.get('image', '')
+    require(isinstance(prompt, str) and 0 < len(prompt.strip()) <= 4096)
+    require(isinstance(quote, str) and isinstance(image, str) and bool(quote.strip()) != bool(image))
+    require(len(quote) <= 32768, 413, 'selection too large')
+    content = quote
+    if image:
+        raw = base64.b64decode(image, validate=True)
+        require(raw.startswith(bytes.fromhex('ffd8ff')), 415, 'expected JPEG')
+        content = [{'type': 'image_url', 'image_url': {'url': 'data:image/jpeg;base64,' + image}}]
+    keyfile = DATA / 'deepseek-key'
+    require(keyfile.is_file(), 503, 'AI not configured')
+    key = keyfile.read_text().strip()
+    require(re.fullmatch(r'sk-[a-zA-Z0-9_-]+', key), 503, 'AI not configured')
+    body = json.dumps({'model': 'deepseek-flash', 'thinking': {'type': 'disabled'}, 'max_tokens': 4096,
+                       'messages': conversation(payload, prompt, content)}, ensure_ascii=False).encode()
+    require(AI_SLOTS.acquire(blocking=False), 429, 'AI busy')
+    connection = None
+    try:
+        connection = http.client.HTTPSConnection('api.deepseek.com', timeout=90)
+        connection.request('POST', '/chat/completions', body, {'Content-Type': 'application/json',
+                           'Authorization': 'Bearer ' + key})
+        response = connection.getresponse()
+        if response.status != 200:
+            status = {401: 503, 402: 402, 429: 429, 400: 422}.get(response.status, 502)
+            raise Problem(status, 'AI request failed')
+        result = json.loads(response.read(512 * 1024))
+        choice = result['choices'][0]
+        answer = choice['message']['content']
+        require(choice.get('finish_reason') == 'stop' and isinstance(answer, str) and answer.strip(),
+                502, 'incomplete AI response')
+        return {'answer': answer.strip()}
+    except TimeoutError:
+        raise Problem(504, 'AI timeout')
+    except (OSError, http.client.HTTPException, ValueError, KeyError, IndexError, TypeError):
+        raise Problem(502, 'AI unavailable')
+    finally:
+        AI_SLOTS.release()
+        if connection is not None:
+            connection.close()
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = 'KindlePush'
     sys_version = ''
@@ -268,6 +341,8 @@ class Handler(BaseHTTPRequestHandler):
         raise Problem(404, 'not found')
 
     def receive_api(self, method, path):
+        if (method, path) == ('POST', '/v1/explain'):
+            return explain(json.loads(self.body(2 * 1024 * 1024)))
         if (method, path) == ('GET', '/v1/wait'):
             # Sleep without holding either the database transaction or the queue lock.
             def pending():

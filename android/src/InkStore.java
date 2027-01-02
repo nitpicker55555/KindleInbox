@@ -73,14 +73,19 @@ final class InkStore extends SQLiteOpenHelper {
     }
 
     InkStore(Context context) {
-        super(context, "handwriting.db", null, 4);
+        super(context, "handwriting.db", null, 6);
         setWriteAheadLoggingEnabled(true);
+    }
+
+    @Override public void onConfigure(SQLiteDatabase db) {
+        db.setForeignKeyConstraintsEnabled(true);
     }
 
     @Override public void onCreate(SQLiteDatabase db) {
         db.execSQL("CREATE TABLE ink (id INTEGER PRIMARY KEY, document TEXT NOT NULL, page INTEGER NOT NULL, points BLOB NOT NULL, width REAL NOT NULL DEFAULT 2.7)");
         db.execSQL("CREATE INDEX by_page ON ink(document, page)");
         createMarks(db);
+        createTurns(db);
     }
 
     @Override public void onUpgrade(SQLiteDatabase db, int from, int to) {
@@ -89,6 +94,11 @@ final class InkStore extends SQLiteOpenHelper {
         else if (from < 4) {
             db.execSQL("ALTER TABLE marks ADD COLUMN quote TEXT NOT NULL DEFAULT ''");
             db.execSQL("ALTER TABLE marks ADD COLUMN regions BLOB");
+        }
+        if (from < 6) createTurns(db);
+        if (from == 5) {
+            db.execSQL("INSERT INTO ai_turns(mark,question,answer) SELECT id,'',ai_reply FROM marks WHERE ai_reply IS NOT NULL");
+            db.execSQL("UPDATE marks SET ai_reply=NULL");
         }
     }
 
@@ -100,10 +110,17 @@ final class InkStore extends SQLiteOpenHelper {
         db.execSQL("CREATE INDEX marks_by_page ON marks(document, page)");
     }
 
+    private void createTurns(SQLiteDatabase db) {
+        db.execSQL("CREATE TABLE ai_turns (id INTEGER PRIMARY KEY, mark INTEGER NOT NULL REFERENCES marks(id) "
+            + "ON DELETE CASCADE, question TEXT NOT NULL, answer TEXT NOT NULL)");
+        db.execSQL("CREATE INDEX turns_by_mark ON ai_turns(mark, id)");
+    }
+
     // Bounds are fractions of the original page, never screen or toolbar coordinates.
     static final class Mark {
         final long id;
         final String document, comment, quote;
+        boolean hasReply;
         final int page;
         final List<RectF> regions;
 
@@ -134,7 +151,8 @@ final class InkStore extends SQLiteOpenHelper {
 
     List<Mark> marks(String document, int page) {
         List<Mark> result = new ArrayList<>();
-        String query = "SELECT id, document, page, x1, y1, x2, y2, comment, quote, regions FROM marks";
+        String query = "SELECT id, document, page, x1, y1, x2, y2, comment, quote, regions, "
+            + "EXISTS(SELECT 1 FROM ai_turns WHERE mark=marks.id) FROM marks";
         String[] args = null;
         if (document != null) {
             query += " WHERE document=? AND page=?";
@@ -150,7 +168,9 @@ final class InkStore extends SQLiteOpenHelper {
                     }
                 }
                 if (regions.isEmpty()) regions.add(new RectF(rows.getFloat(3), rows.getFloat(4), rows.getFloat(5), rows.getFloat(6)));
-                result.add(new Mark(rows.getLong(0), rows.getString(1), rows.getInt(2), regions, rows.getString(8), rows.getString(7)));
+                Mark mark = new Mark(rows.getLong(0), rows.getString(1), rows.getInt(2), regions, rows.getString(8), rows.getString(7));
+                mark.hasReply = rows.getInt(10) != 0;
+                result.add(mark);
             }
         }
         return result;
@@ -184,7 +204,61 @@ final class InkStore extends SQLiteOpenHelper {
         } else if (db.update("marks", values, "id=?", new String[]{Long.toString(id)}) == 0) {
             throw new android.database.SQLException("Highlight already deleted");
         }
-        return new Mark(id, mark.document, mark.page, mark.regions, mark.quote, comment);
+        Mark result = new Mark(id, mark.document, mark.page, mark.regions, mark.quote, comment);
+        result.hasReply = mark.hasReply;
+        return result;
+    }
+
+    static final class Turn {
+        final String question, answer;
+
+        Turn(String question, String answer) {
+            this.question = question;
+            this.answer = answer;
+        }
+    }
+
+    int turnCount(long mark) {
+        return (int) android.database.DatabaseUtils.queryNumEntries(getReadableDatabase(), "ai_turns",
+            "mark=?", new String[]{Long.toString(mark)});
+    }
+
+    // An empty question begins a fresh explanation of the same selection.
+    List<Turn> turns(long mark, int limit, int offset) {
+        List<Turn> turns = new ArrayList<>();
+        String sql = "SELECT question,answer FROM ai_turns WHERE mark=? ORDER BY id DESC LIMIT ? OFFSET ?";
+        try (Cursor rows = getReadableDatabase().rawQuery(sql, new String[]{Long.toString(mark),
+                Integer.toString(limit), Integer.toString(offset)})) {
+            while (rows.moveToNext()) turns.add(new Turn(rows.getString(0), rows.getString(1)));
+        }
+        return turns;
+    }
+
+    Turn lastExplanation(long mark) {
+        String sql = "SELECT answer FROM ai_turns WHERE mark=? AND question='' ORDER BY id DESC LIMIT 1";
+        try (Cursor rows = getReadableDatabase().rawQuery(sql, new String[]{Long.toString(mark)})) {
+            return rows.moveToFirst() ? new Turn("", rows.getString(0)) : null;
+        }
+    }
+
+    boolean addTurn(long mark, String question, String answer) {
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            // A late reply must never recreate a deleted mark or its conversation.
+            ContentValues values = new ContentValues();
+            values.put("updated", System.currentTimeMillis());
+            if (db.update("marks", values, "id=?", new String[]{Long.toString(mark)}) == 0) return false;
+            values.clear();
+            values.put("mark", mark);
+            values.put("question", question);
+            values.put("answer", answer);
+            db.insertOrThrow("ai_turns", null, values);
+            db.setTransactionSuccessful();
+            return true;
+        } finally {
+            db.endTransaction();
+        }
     }
 
     void deleteMark(long id) {

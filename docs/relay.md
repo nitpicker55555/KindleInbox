@@ -70,6 +70,18 @@ python3 kindle-push/scripts/push.py --status
 
 3. 关闭中转前先确认待收文件已签收。在电脑执行 `python3 setup.py --relay ''`，并在两端分别点「仅使用局域网 → 保存设置」。已创建的 [iOS 中转快捷指令](ios.md) 仍会使用其中填写的地址，可切换到局域网 SSH 方案。
 
+<a id="ai"></a>
+
+## 可选的 DeepSeek 标注解释
+
+1. 将服务器上的 `relay.py` 更新到 1.14.0 或更高版本，沿用已有的数据目录和 `auth.json`，然后重启中转。确认服务器可通过 HTTPS 连接 `api.deepseek.com`。反向代理需允许 `POST /v1/explain`，读取超时建议至少 100 秒。
+2. 用运行中转的用户在 `KINDLE_DATA` 目录新建 `deepseek-key`，权限设为 600。文件只写一行自己的 DeepSeek API 密钥。默认示例路径为 `~/paper-inbox/data/deepseek-key`。服务每次请求时读取，更新密钥即时生效，移走文件即可停用。只在服务器保存该文件。
+3. 阅读端保存中转配置并成功同步一次后，打开标注点「AI 解释」。模型使用 `deepseek-flash`，费用由中转所用的 DeepSeek 账户承担。若提示配置密钥，请核对服务版本、阅读器配对状态和密钥文件位置。
+
+接口只接受已配对阅读器的设备令牌。点解释时，阅读器把提示词和选中的文字或框选图片通过中转发送给 DeepSeek。追问时会附带问题、当前解释和最近最多 12 轮追问（按长度裁剪）。中转在内存中处理请求，对话保存在阅读器本地。个人注释始终保存在阅读器中。
+
+To enable AI, update and restart the relay, then save one DeepSeek API key in `deepseek-key` inside the relay data directory (mode 600, owned by the service account). Allow outbound HTTPS to `api.deepseek.com`. Sync the paired reader and choose **Explain with AI**. The relay sends the prompt, selected text or cropped image, and recent conversation for follow-ups to DeepSeek. Removing the key disables new requests. Saved conversations remain readable offline.
+
 ## 存储与重新配对
 
 - 服务端通过 HTTPS 接收明文文件，保存在私有数据目录中。签收后删除对应正文，SQLite 保留任务状态、时间、文件名、摘要和来源等元数据。未完成上传和未签收的文件会持续占用空间。按可用磁盘设置容量限制并保管好备份。

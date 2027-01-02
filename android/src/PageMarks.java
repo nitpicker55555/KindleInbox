@@ -142,7 +142,8 @@ final class PageMarks {
     static Bitmap excerpt(Bitmap image, RectF area) {
         Rect src = new Rect((int) (area.left * image.getWidth()), (int) (area.top * image.getHeight()),
             (int) Math.ceil(area.right * image.getWidth()), (int) Math.ceil(area.bottom * image.getHeight()));
-        float scale = Math.min(1, Math.min(960f / src.width(), 400f / src.height()));
+        // Keep small labels legible while bounding bitmap and SQLite preview sizes.
+        float scale = Math.min(1, Math.min(1024f / src.width(), 1024f / src.height()));
         int w = Math.max(1, Math.round(src.width() * scale));
         int h = Math.max(1, Math.round(src.height() * scale));
         Bitmap preview = Bitmap.createBitmap(w, h, Bitmap.Config.RGB_565);

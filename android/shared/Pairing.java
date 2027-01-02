@@ -90,6 +90,7 @@ public final class Pairing extends Activity {
         text(root, getString(R.string.relay_hint), 15);
         button(root, getString(R.string.use_lan), () -> server.setText(""));
         status = text(root, configured(this) ? getString(relay(this) ? R.string.paired_relay : R.string.paired_lan) : getString(R.string.pair_waiting), 16);
+        if (reader) button(root, getString(R.string.ai_settings), () -> AiSettings.show(this));
         button(root, getString(R.string.save_settings), this::save);
         button(root, getString(R.string.cancel), this::finish);
         setContentView(scroll);

@@ -1,7 +1,6 @@
 package fun.puzhen.paperinbox;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.app.Dialog;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -72,89 +71,17 @@ public final class Reader extends Activity {
 
     void editMark(InkStore.Mark existing, PageText.Selection selection, Bitmap bitmap) {
         InkStore.Mark mark = existing != null ? existing : new InkStore.Mark(0, id, page, selection.lines, selection.quote, "");
-        Bitmap excerpt = mark.quote.isEmpty() ? PageMarks.excerpt(bitmap, mark.regions.get(0)) : null;
-        int padding = Math.round(20 * getResources().getDisplayMetrics().density);
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(padding, padding, padding, 0);
-        if (excerpt == null) {
-            TextView original = new TextView(this);
-            original.setText(mark.quote);
-            original.setTextIsSelectable(true);
-            original.setTextSize(17);
-            original.setTextColor(Color.BLACK);
-            original.setMaxLines(6);
-            original.setVerticalScrollBarEnabled(true);
-            root.addView(original, -1, -2);
-            original.setPadding(0, 0, 0, padding / 2);
-        } else {
-            ImageView preview = new ImageView(this);
-            preview.setImageBitmap(excerpt);
-            preview.setAdjustViewBounds(true);
-            preview.setMaxHeight(getResources().getDisplayMetrics().heightPixels / 5);
-            root.addView(preview, -1, -2);
+        Bitmap excerpt = null;
+        if (mark.quote.isEmpty()) {
+            byte[] saved = existing == null ? null : store.preview(mark.id);
+            if (saved != null) excerpt = BitmapFactory.decodeByteArray(saved, 0, saved.length);
+            if (excerpt == null) excerpt = PageMarks.excerpt(bitmap, mark.regions.get(0));
         }
-        EditText comment = new EditText(this);
-        comment.setMinLines(2);
-        comment.setMaxLines(6);
-        comment.setGravity(Gravity.TOP);
-        comment.setHint(getString(R.string.comment));
-        comment.setText(mark.comment);
-        comment.setSelection(comment.length());
-        root.addView(comment, -1, -2);
-        AlertDialog.Builder builder = new AlertDialog.Builder(this)
-            .setTitle(getString(existing == null ? R.string.new_mark : R.string.edit_mark, page + 1))
-            .setView(root).setNegativeButton(getString(R.string.cancel), null).setPositiveButton(getString(R.string.save), null);
-        if (existing != null) builder.setNeutralButton(getString(R.string.delete), null);
-        AlertDialog dialog = builder.create();
-        dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
-        present(dialog);
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v ->
-            changeMark(dialog, mark, excerpt, comment.getText().toString().trim(), false));
-        if (existing != null) dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v ->
-            new AlertDialog.Builder(this).setMessage(getString(R.string.delete_mark)).setNegativeButton(getString(R.string.cancel), null)
-                .setPositiveButton(getString(R.string.delete), (d, which) -> changeMark(dialog, mark, excerpt, "", true)).show());
+        present(new HighlightEditor(this, store, mark, excerpt));
     }
 
-    private void enableEditor(AlertDialog dialog, boolean enabled) {
-        dialog.setCancelable(enabled);
-        int[] buttons = { AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_NEUTRAL };
-        for (int action : buttons) {
-            Button button = dialog.getButton(action);
-            if (button != null) button.setEnabled(enabled);
-        }
-    }
-
-    private void changeMark(AlertDialog dialog, InkStore.Mark mark, Bitmap excerpt, String comment, boolean delete) {
-        enableEditor(dialog, false);
-        render.execute(() -> {
-            try {
-                InkStore.Mark saved;
-                if (delete) {
-                    store.deleteMark(mark.id);
-                    saved = null;
-                } else {
-                    byte[] data = null;
-                    if (mark.id == 0 && excerpt != null) {
-                        ByteArrayOutputStream buffer = new ByteArrayOutputStream();
-                        if (!excerpt.compress(Bitmap.CompressFormat.JPEG, 90, buffer)) throw new IOException();
-                        data = buffer.toByteArray();
-                    }
-                    saved = store.saveMark(mark, comment, data);
-                }
-                runOnUiThread(() -> {
-                    if (isDestroyed()) return;
-                    if (page == mark.page) image.replaceMark(mark, saved);
-                    dialog.dismiss();
-                });
-            } catch (IOException | SQLException error) {
-                runOnUiThread(() -> {
-                    if (isDestroyed()) return;
-                    enableEditor(dialog, true);
-                    Toast.makeText(this, getString(R.string.mark_failed), Toast.LENGTH_LONG).show();
-                });
-            }
-        });
+    void replaceMark(InkStore.Mark previous, InkStore.Mark replacement) {
+        if (page == previous.page) image.replaceMark(previous, replacement);
     }
 
     private TextView action(String name, View.OnClickListener click) {
@@ -437,6 +364,15 @@ public final class Reader extends Activity {
             next.setVisibility(page + 1 < pages ? View.VISIBLE : View.INVISIBLE);
             progress.setText((page + 1) + " / " + pages);
             if (visible == this) saveReading(true);
+            if (focusMark != 0) {
+                for (InkStore.Mark mark : marks) {
+                    if (mark.id == focusMark) {
+                        editMark(mark, null, bitmap);
+                        break;
+                    }
+                }
+                focusMark = 0;
+            }
             busy = false;
             textGeneration++;
             if (textJob != null) textJob.cancel(false);

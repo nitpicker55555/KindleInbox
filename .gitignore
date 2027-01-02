@@ -18,6 +18,7 @@ auth.json
 settings.json
 device-id
 ios-token
+deepseek-key
 signing-password
 *.keyid
 receipts/

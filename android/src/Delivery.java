@@ -97,7 +97,7 @@ final class Delivery {
         URL url = new URL(server + path);
         HttpURLConnection http = (HttpURLConnection) url.openConnection();
         http.setConnectTimeout(15000);
-        http.setReadTimeout(40000);
+        http.setReadTimeout(path.equals("/explain") ? 100000 : 40000);
         http.setInstanceFollowRedirects(false);
         http.setUseCaches(false);
         http.setRequestProperty("User-Agent", "KindlePush/1.0");
@@ -119,6 +119,17 @@ final class Delivery {
             }
             int status = http.getResponseCode();
             if (status == 409 && path.equals("/pair")) throw new Failure(R.string.sync_pairing);
+            if (status != 200 && path.equals("/explain")) {
+                switch (status) {
+                    case 402: throw new Failure(R.string.ai_credit);
+                    case 413: throw new Failure(R.string.ai_limit);
+                    case 429: throw new Failure(R.string.ai_rate);
+                    case 403:
+                    case 404:
+                    case 503: throw new Failure(R.string.ai_config);
+                    default: throw new Failure(R.string.ai_error);
+                }
+            }
             if (status != 200) throw new Failure(R.string.sync_http, Integer.toString(status));
             try (BufferedReader reader = new BufferedReader(new InputStreamReader(http.getInputStream(), StandardCharsets.UTF_8))) {
                 return new JSONObject(reader.readLine());
@@ -306,6 +317,11 @@ final class Delivery {
     private void acknowledge(String id, String sha, DataOutputStream reply) throws Exception {
         if (reply != null) reply.writeBytes("saved " + id + "\n");
         else request("/ack/" + id, new JSONObject().put("sha256", sha));
+    }
+
+    String explain(JSONObject selection) throws Exception {
+        if (server.isEmpty()) throw new Failure(R.string.ai_config);
+        return request("/explain", selection).getString("answer");
     }
 
     boolean waitForJobs() throws Exception {

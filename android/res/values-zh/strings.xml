@@ -1,5 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="ai_settings">AI 设置</string>
+    <string name="ai_prompt">系统提示词（System Prompt）</string>
+    <string name="ai_default">恢复默认</string>
+    <string name="ai_note">DeepSeek V4.1 Flash · 点击解释或追问时，已配对的中转会将提示词、选中文字或框选图片发给 DeepSeek。追问还会附上当前解释和最近的对话。个人注释只保存在本机。</string>
+    <string name="ai_ask">发送追问</string>
+    <string name="ai_input">继续追问…</string>
+    <string name="ai_question">我的追问</string>
+    <string name="ai_chat">查看 AI 对话</string>
+    <string name="ai_back">返回标注</string>
+    <string name="ai_first">首轮</string>
+    <string name="ai_latest">最新</string>
+    <string name="ai_position">第 %1$d/%2$d 轮 · 第 %3$d/%4$d 页</string>
+    <string name="ai_required">请输入要追问的问题。</string>
+    <string name="ai_explain">AI 解释</string>
+    <string name="ai_retry">重试</string>
+    <string name="ai_again">重新解释</string>
+    <string name="ai_busy">正在生成回复，可以先关闭窗口。</string>
+    <string name="ai_error">未取得回复，请检查网络后重试。</string>
+    <string name="ai_limit">内容过大，请缩小标注范围。</string>
+    <string name="ai_config">请先配置中转及其 DeepSeek 密钥。</string>
+    <string name="ai_credit">DeepSeek 账户余额不足。</string>
+    <string name="ai_rate">AI 请求繁忙，请稍后重试。</string>
+    <string name="ai_saved">已保存 AI 回复</string>
+    <string name="ai_save_error">回复保存失败，请检查存储空间。</string>
+    <string name="ai_title">AI 回复 · DeepSeek</string>
+    <string name="ai_user">我的注释</string>
+    <string name="ai_empty">请输入提示词或恢复默认。</string>
+    <string name="ai_marked">%1$s · AI 回复</string>
+    <string name="area">框选</string>
+    <string name="area_hint">在图片或页面上拖动，框选要标注的区域。</string>
     <string name="align_bottom">底部居中</string>
     <string name="align_center">正中</string>
     <string name="align_left">左侧居中</string>
@@ -40,7 +70,7 @@
     <string name="connecting">等待连接中转服务器</string>
     <string name="crop_preview">锁屏裁切预览</string>
     <string name="delete">删除</string>
-    <string name="delete_mark">删除这条标注和注释？</string>
+    <string name="delete_mark">删除这条标注、注释和 AI 回复？</string>
     <string name="delete_warning">将从这台 Kindle 删除所选文件及其手写笔迹、标注和注释。删除后无法恢复。</string>
     <string name="deleting">删除中…</string>
     <string name="device_unknown">未知设备</string>

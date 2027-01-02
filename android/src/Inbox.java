@@ -46,6 +46,10 @@ public final class Inbox extends Activity implements SharedPreferences.OnSharedP
         if (visible != null) SyncJob.openPending(visible);
     }
 
+    static void refreshReplies() {
+        if (visible != null && visible.current == Tab.MARKS) visible.showRows();
+    }
+
     static boolean selecting() {
         return visible != null && (visible.deleting || !visible.checked.isEmpty());
     }

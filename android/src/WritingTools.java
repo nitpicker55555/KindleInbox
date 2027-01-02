@@ -11,7 +11,7 @@ final class WritingTools extends ScrollView {
     private final Reader reader;
     private final InkView page;
     private final LinearLayout tools;
-    private final TextView handle, read, pen, erase, export, status;
+    private final TextView handle, read, area, pen, erase, export, status;
     private final View[] widths = new View[WIDTHS.length];
 
     WritingTools(Reader reader, InkView page) {
@@ -37,6 +37,10 @@ final class WritingTools extends ScrollView {
         column.addView(tools, -1, -2);
         rule();
         read = add(reader.getString(R.string.read), v -> page.select(InkView.Tool.READ));
+        area = add(reader.getString(R.string.area), v -> {
+            page.select(InkView.Tool.AREA);
+            Toast.makeText(reader, R.string.area_hint, Toast.LENGTH_SHORT).show();
+        });
         pen = add(reader.getString(R.string.pen), v -> page.select(InkView.Tool.PEN));
         erase = add(reader.getString(R.string.eraser), v -> page.select(InkView.Tool.ERASE));
         rule();
@@ -142,6 +146,7 @@ final class WritingTools extends ScrollView {
 
     void showTool(InkView.Tool tool) {
         mark(read, tool == InkView.Tool.READ);
+        mark(area, tool == InkView.Tool.AREA);
         mark(pen, tool == InkView.Tool.PEN);
         mark(erase, tool == InkView.Tool.ERASE);
         String name = page.isDirect() ? reader.getString(R.string.direct_pen) : reader.getString(R.string.pen);
