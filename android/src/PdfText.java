@@ -13,6 +13,7 @@ import com.tom_roush.fontbox.ttf.WGL4Names;
 import com.tom_roush.harmony.awt.geom.AffineTransform;
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader;
 import com.tom_roush.pdfbox.cos.COSBase;
+import com.tom_roush.pdfbox.cos.COSDictionary;
 import com.tom_roush.pdfbox.cos.COSName;
 import com.tom_roush.pdfbox.cos.COSStream;
 import com.tom_roush.pdfbox.io.MemoryUsageSetting;
@@ -37,9 +38,49 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Read one page at a time. Release PDFBox font resources after each pass. */
+/** Share the PDF index between link extraction and the optional Type 1 overlay.
+ * PDFBox documents are not thread safe. Only background workers enter this monitor. */
 final class PdfText {
-    static PDDocument open(Context context, File file) throws IOException {
+    private final Context context;
+    private final File file;
+    private PDDocument document;
+    private boolean closed;
+
+    PdfText(Context context, File file) {
+        this.context = context;
+        this.file = file;
+    }
+
+    private PDDocument document() throws IOException {
+        if (closed) throw new IOException("Reader closed");
+        if (document == null) document = open(context, file);
+        return document;
+    }
+
+    synchronized void release() {
+        if (document == null) return;
+        try { document.close(); } catch (IOException ignored) { }
+        document = null;
+    }
+
+    synchronized void close() {
+        closed = true;
+        release();
+    }
+
+    synchronized PdfLinks links(int index) {
+        try {
+            return PdfLinks.read(document(), index);
+        } catch (OutOfMemoryError pressure) {
+            release();
+            PdfPages.trim();
+        } catch (IOException | RuntimeException | LinkageError unavailable) {
+            // A damaged link layer must not prevent normal page turns.
+        }
+        return new PdfLinks();
+    }
+
+    private static PDDocument open(Context context, File file) throws IOException {
         PDFBoxResourceLoader.init(context.getApplicationContext());
         MemoryUsageSetting memory = MemoryUsageSetting.setupMixed(2L << 20);
         memory.setTempDir(context.getCacheDir());
@@ -65,9 +106,10 @@ final class PdfText {
 
     // Preserve the platform renderer's images and charts. For old builds that drop
     // Type 1 letters, draw only the embedded outlines at their PDF coordinates.
-    static void restoreOutlines(Context context, File file, int index, Bitmap target) {
-        try (PDDocument document = open(context, file)) {
-            PDPage page = document.getPage(index);
+    synchronized boolean restoreOutlines(int index, Bitmap target, boolean automatic) {
+        try {
+            PDPage page = document().getPage(index);
+            if (automatic && !usesType1(page)) return false;
             PDRectangle box = page.getCropBox();
             Canvas canvas = new Canvas(target);
             int rotation = page.getRotation();
@@ -80,11 +122,32 @@ final class PdfText {
             Strip strip = new Strip(index);
             strip.canvas = canvas;
             strip.writeText(document, new StringWriter());
+            return true;
         } catch (OutOfMemoryError pressure) {
+            release();
             PdfPages.trim();
         } catch (IOException | RuntimeException | LinkageError unsupported) {
             // The native bitmap is already available.
         }
+        return !automatic;
+    }
+
+    // Reading the raw resource dictionaries avoids loading hundreds of CJK font subsets
+    // just to discover that none can be redrawn by the Type 1 overlay.
+    private static boolean usesType1(PDPage page) {
+        if (page.getResources() == null) return false;
+        COSDictionary fonts = page.getResources().getCOSObject().getCOSDictionary(COSName.FONT);
+        if (fonts == null) return false;
+        for (COSName key : fonts.keySet()) {
+            COSDictionary font = fonts.getCOSDictionary(key);
+            if (font == null) continue;
+            COSName type = font.getCOSName(COSName.SUBTYPE);
+            if (!COSName.TYPE1.equals(type) && !COSName.MM_TYPE1.equals(type)) continue;
+            COSDictionary descriptor = font.getCOSDictionary(COSName.FONT_DESC);
+            if (descriptor != null && (descriptor.containsKey(COSName.FONT_FILE)
+                    || descriptor.containsKey(COSName.FONT_FILE3))) return true;
+        }
+        return false;
     }
 
     private enum Mapping { PDF, LATIN, IMAGE }

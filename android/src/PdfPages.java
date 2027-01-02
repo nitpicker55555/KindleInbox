@@ -24,8 +24,10 @@ final class PdfPages implements Closeable {
         final Bitmap bitmap;
         final int index, count;
         final String key;
+        final boolean compatible;
 
-        Page(Bitmap bitmap, int index, int count, String key) {
+        Page(Bitmap bitmap, int index, int count, String key, boolean compatible) {
+            this.compatible = compatible;
             this.bitmap = bitmap;
             this.index = index;
             this.count = count;
@@ -45,7 +47,10 @@ final class PdfPages implements Closeable {
     private static volatile long generation;
     private static volatile long limitedUntil;
     private final Context context;
+    private enum Mode { AUTO, ON, OFF }
+    private volatile Mode mode;
     private volatile boolean compatible;
+    final PdfText metadata;
     private final File file;
     private PdfRenderer document;
     private String identity;
@@ -54,14 +59,21 @@ final class PdfPages implements Closeable {
     PdfPages(Context context, File file) {
         this.file = file;
         this.context = context.getApplicationContext();
-        compatible = Delivery.prefs(context).getBoolean("pdf_compat_" + file.getParentFile().getName(),
-            android.os.Build.VERSION.SDK_INT <= 25 && file.length() <= (16L << 20));
+        metadata = new PdfText(this.context, file);
+        String key = "pdf_compat_" + file.getParentFile().getName();
+        if (Delivery.prefs(context).contains(key)) {
+            mode = Delivery.prefs(context).getBoolean(key, false) ? Mode.ON : Mode.OFF;
+        } else {
+            mode = android.os.Build.VERSION.SDK_INT <= 25 && file.length() <= (16L << 20) ? Mode.AUTO : Mode.OFF;
+        }
+        compatible = mode == Mode.ON;
     }
 
     boolean compatible() { return compatible; }
 
     void toggleRenderer() {
         compatible = !compatible;
+        mode = compatible ? Mode.ON : Mode.OFF;
         Delivery.prefs(context).edit().putBoolean("pdf_compat_" + file.getParentFile().getName(), compatible).apply();
         clear();
     }
@@ -91,7 +103,7 @@ final class PdfPages implements Closeable {
         // Even in low-memory mode, alternate two small buffers instead of
         // allocating a fresh bitmap on every turn and waiting for GC.
         if (spare != null || (limited() && bitmap.getAllocationByteCount() > SMALL_PAGE_BYTES)) return;
-        spare = new Page(bitmap, -1, 0, null);
+        spare = new Page(bitmap, -1, 0, null, false);
     }
 
     static void prepare(Context context, File file, int page) {
@@ -136,19 +148,24 @@ final class PdfPages implements Closeable {
 
     Page load(int requested, int width, int height) throws IOException {
         synchronized (raster) {
+            Page page;
             try {
-                return render(requested, width, height, limited() ? SMALL_PAGE_BYTES : PAGE_BYTES);
+                page = render(requested, width, height, limited() ? SMALL_PAGE_BYTES : PAGE_BYTES);
             } catch (OutOfMemoryError pressure) {
+                metadata.release();
                 trim();
-                return render(requested, width, height, SMALL_PAGE_BYTES / 2);
+                page = render(requested, width, height, SMALL_PAGE_BYTES / 2);
             }
+            // Only a displayed page, never a speculative render, updates the toolbar.
+            compatible = page.compatible;
+            return page;
         }
     }
 
     private Page render(int requested, int width, int height, long budget) throws IOException {
         if (identity == null) identity = file.getPath() + ":" + file.length() + ":" + file.lastModified();
-        boolean useCompatibility = compatible;
-        String key = identity + ":" + width + ":" + (height > width) + ":" + requested + ":" + useCompatibility;
+        Mode selected = mode;
+        String key = identity + ":" + width + ":" + (height > width) + ":" + requested + ":" + selected;
         Page buffer;
         synchronized (PdfPages.class) {
             buffer = spare;
@@ -181,11 +198,9 @@ final class PdfPages implements Closeable {
             }
             bitmap.eraseColor(Color.WHITE);
             sheet.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
-            if (useCompatibility) {
-                PdfText.restoreOutlines(context, file, index, bitmap);
-                darken(bitmap);
-            }
-            return new Page(bitmap, index, count, key);
+            boolean useCompatibility = selected != Mode.OFF && metadata.restoreOutlines(index, bitmap, selected == Mode.AUTO);
+            if (useCompatibility) darken(bitmap);
+            return new Page(bitmap, index, count, key, useCompatibility);
         }
     }
 
@@ -202,6 +217,7 @@ final class PdfPages implements Closeable {
     @Override public void close() {
         synchronized (raster) {
             closed = true;
+            metadata.close();
             if (document != null) document.close();
             document = null;
         }

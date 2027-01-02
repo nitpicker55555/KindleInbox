@@ -26,6 +26,7 @@ final class InkView extends View {
     private Bitmap background;
     private int retiredIndex, retiredZoom;
     private Bitmap retiredPage;
+    private boolean pageChanged;
     private Bitmap ink;
     private Canvas inkCanvas;
     private boolean cacheDirty, drawPaths, active, direct;
@@ -54,6 +55,7 @@ final class InkView extends View {
 
     void display(Bitmap bitmap, int index, List<Stroke> saved, List<InkStore.Mark> annotations, long focus) {
         if (reader.isPdf() || reader.isHtml()) {
+            pageChanged = true;
             retiredPage = background;
             retiredIndex = page;
             retiredZoom = reader.textZoom();
@@ -225,13 +227,14 @@ final class InkView extends View {
     @Override protected void onDraw(Canvas canvas) {
         canvas.drawColor(0xffeeeeee);
         if (strokes != null) paintPage(canvas, paper);
-        if (retiredPage != null) {
-            // Wait until this frame replaces the old display list before reuse.
+        if (pageChanged) {
+            // The display list must release the previous bitmap before we reuse it for prefetch.
+            pageChanged = false;
             Bitmap retired = retiredPage;
             retiredPage = null;
-            int index = retiredIndex, zoom = retiredZoom;
+            int index = retiredIndex, zoom = retiredZoom, drawn = page;
             post(() -> {
-                if (active) reader.offerBuffer(retired, index, zoom);
+                if (active) reader.pageDrawn(retired, index, zoom, drawn);
             });
         }
     }

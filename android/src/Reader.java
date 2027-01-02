@@ -296,7 +296,10 @@ public final class Reader extends Activity {
 
     @Override protected void onStop() {
         super.onStop();
-        if (pdf != null) PdfPages.clear();
+        if (pdf != null) {
+            PdfPages.clear();
+            render.execute(pdf.metadata::release);
+        }
         if (html != null) html.trim();
         if (image != null) image.releaseCaches();
     }
@@ -311,12 +314,20 @@ public final class Reader extends Activity {
         releaseMemory();
     }
 
-    void offerBuffer(Bitmap bitmap, int index, int layoutZoom) {
-        if (html != null) html.offerBuffer(bitmap, index, layoutZoom);
-        else PdfPages.offerBuffer(bitmap);
+    void pageDrawn(Bitmap retired, int previous, int layoutZoom, int drawn) {
+        if (html != null) {
+            if (retired != null) html.offerBuffer(retired, previous, layoutZoom);
+            return;
+        }
+        if (retired != null) PdfPages.offerBuffer(retired);
+        int adjacent = drawn + (drawn < previous ? -1 : 1);
+        if (visible == this && !busy && page == drawn && textJob == null && adjacent >= 0 && adjacent < count) {
+            pdf.prepareNext(image, adjacent);
+        }
     }
 
     private void releaseMemory() {
+        if (pdf != null) render.execute(pdf.metadata::release);
         if (html != null) html.trim();
         PdfPages.trim();
         if (image != null) image.releaseCaches();
@@ -372,7 +383,7 @@ public final class Reader extends Activity {
         links = null;
         int token = textGeneration;
         linkJob = textWorker.submit(() -> {
-            PdfLinks result = PdfLinks.read(this, file, index);
+            PdfLinks result = pdf.metadata.links(index);
             runOnUiThread(() -> {
                 if (isDestroyed() || isFinishing() || token != textGeneration) return;
                 links = result;
@@ -510,7 +521,7 @@ public final class Reader extends Activity {
             int direction = index < page && !reflow ? -1 : 1;
             image.display(bitmap, index, ink, marks, focusMark);
             zoom = layoutZoom;
-            if (reflow) tools.showTool(image.effectiveTool());
+            if (reflow || pdf != null) tools.showTool(image.effectiveTool());
             image.setEnabled(true);
             image.updateBridge();
             updateSaveStatus();
@@ -557,13 +568,6 @@ public final class Reader extends Activity {
                 image.postDelayed(() -> {
                     if (visible == this && !busy && token == textGeneration && !writing()) {
                         html.prepare(index + direction);
-                    }
-                }, 250);
-            }
-            if (pdf != null && index + 1 < pages) {
-                image.postDelayed(() -> {
-                    if (visible == this && !busy && page == index && textJob == null) {
-                        pdf.prepareNext(image, index + 1);
                     }
                 }, 250);
             }

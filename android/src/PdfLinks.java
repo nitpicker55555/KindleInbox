@@ -1,6 +1,5 @@
 package fun.puzhen.paperinbox;
 
-import android.content.Context;
 import android.graphics.RectF;
 import com.tom_roush.pdfbox.pdmodel.PDDocument;
 import com.tom_roush.pdfbox.pdmodel.PDPage;
@@ -8,7 +7,6 @@ import com.tom_roush.pdfbox.pdmodel.common.PDRectangle;
 import com.tom_roush.pdfbox.pdmodel.interactive.action.*;
 import com.tom_roush.pdfbox.pdmodel.interactive.annotation.*;
 import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.destination.*;
-import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
@@ -35,31 +33,25 @@ final class PdfLinks {
         return null;
     }
 
-    static PdfLinks read(Context context, File file, int index) {
+    static PdfLinks read(PDDocument doc, int index) throws IOException {
         PdfLinks links = new PdfLinks();
-        try (PDDocument doc = PdfText.open(context, file)) {
-            PDPage page = doc.getPage(index);
-            PDRectangle crop = page.getCropBox();
-            if (crop.getWidth() <= 0 || crop.getHeight() <= 0) return links;
-            for (PDAnnotation annotation : page.getAnnotations()) {
-                try {
-                    if (!(annotation instanceof PDAnnotationLink || annotation instanceof PDAnnotationWidget)
-                            || annotation.isHidden() || annotation.isNoView() || annotation.isInvisible()) continue;
-                    PDRectangle rect = annotation.getRectangle();
-                    if (rect == null) continue;
-                    RectF bounds = bounds(rect, crop, page.getRotation());
-                    if (!bounds.intersect(0, 0, 1, 1)) continue;
-                    int target = destination(annotation, doc, index);
-                    // Consume disabled links without also turning the page.
-                    links.entries.add(new Link(bounds, target));
-                } catch (IOException | RuntimeException malformed) {
-                    // One broken annotation should not disable the other buttons.
-                }
+        PDPage page = doc.getPage(index);
+        PDRectangle crop = page.getCropBox();
+        if (crop.getWidth() <= 0 || crop.getHeight() <= 0) return links;
+        for (PDAnnotation annotation : page.getAnnotations()) {
+            try {
+                if (!(annotation instanceof PDAnnotationLink || annotation instanceof PDAnnotationWidget)
+                        || annotation.isHidden() || annotation.isNoView() || annotation.isInvisible()) continue;
+                PDRectangle rect = annotation.getRectangle();
+                if (rect == null) continue;
+                RectF bounds = bounds(rect, crop, page.getRotation());
+                if (!bounds.intersect(0, 0, 1, 1)) continue;
+                int target = destination(annotation, doc, index);
+                // Consume disabled links without also turning the page.
+                links.entries.add(new Link(bounds, target));
+            } catch (IOException | RuntimeException malformed) {
+                // One broken annotation should not disable the other buttons.
             }
-        } catch (OutOfMemoryError pressure) {
-            PdfPages.trim();
-        } catch (IOException | RuntimeException | LinkageError unavailable) {
-            // Page rendering and ordinary navigation work independently of the link layer.
         }
         return links;
     }
