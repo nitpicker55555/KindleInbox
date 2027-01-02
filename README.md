@@ -36,6 +36,12 @@ python3 kindle-push/scripts/push.py --status
 - 收件箱可按日期、设备、类型和网站来源筛选，支持收藏、长按多选删除和统一回看标注。收到多份文件时默认请求打开最后一份。阅读器可关闭「自动打开新收到的文档」，系统后台启动限制也可能要求先打开收件箱。
 - PDF、HTML 和图片可直接阅读。长按文字并拖动选择范围，可添加文字注释。扫描件等缺少文字层的页面可保留截图摘录。手写、批注保存在阅读器本地，可从悬浮工具栏导出当前页。长按已打开的图片可编辑锁屏壁纸。
 
+## PDF 文内跳转
+
+在「翻页」模式下，用手指轻点 PDF 内带有跳转目标的目录、引用、图表编号或翻页按钮。点底栏「返回原页」或系统返回键可以逐次回到之前的位置。长按文字可标注，点已有标注可查看注释。阅读器只处理同一份 PDF 内的页面跳转，网页链接保持禁用。
+
+In **Read** mode, tap an internal PDF link or navigation button with your finger. Use **Go back** or the system Back action to retrace jumps. Long-press to highlight text. External links are disabled.
+
 ## 阅读 arXiv 论文
 
 把论文的 PDF、摘要或 HTML 链接交给电脑端发送脚本，也可以在 ClipEasy 1.5.1 面板里选中链接按 ⌘K。两种方式都需要 1.15.0 或更新的电脑工具包。

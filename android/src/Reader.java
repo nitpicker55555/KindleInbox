@@ -11,6 +11,7 @@ import android.view.*;
 import android.widget.*;
 import org.json.*;
 import java.io.*;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.*;
@@ -29,6 +30,13 @@ public final class Reader extends Activity {
     private WritingTools tools;
     private File file;
     private PdfPages pdf;
+    private Future<?> linkJob;
+    private PdfLinks links;
+    private Runnable pendingTap;
+    private final ArrayList<Integer> pageHistory = new ArrayList<>();
+    private TextView returnPage;
+    private enum Jump { FOLLOW, BACK }
+    private Jump jump;
     private HtmlPages html;
     private String id;
     private boolean note, displayed;
@@ -231,8 +239,17 @@ public final class Reader extends Activity {
             startActivity(new Intent(this, Inbox.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
             finish();
         });
-        if (note) bar(root, back, previous, progress, next);
-        else bar(root, back, previous, progress, next, action(getString(R.string.open_with), v -> Files.open(this, id)));
+        TextView open = action(getString(R.string.open_with), v -> Files.open(this, id));
+        if (pdf != null) {
+            if (state != null && id.equals(state.getString("history_id"))) {
+                ArrayList<Integer> saved = state.getIntegerArrayList("history_pages");
+                if (saved != null) pageHistory.addAll(saved);
+            }
+            returnPage = action(getString(R.string.pdf_return), v -> goBack());
+            returnPage.setVisibility(pageHistory.isEmpty() ? View.GONE : View.VISIBLE);
+            bar(root, back, returnPage, previous, progress, next, open);
+        } else if (note) bar(root, back, previous, progress, next);
+        else bar(root, back, previous, progress, next, open);
         setContentView(root);
         image.post(() -> show(page));
     }
@@ -342,9 +359,71 @@ public final class Reader extends Activity {
         show(page);
     }
 
+    @Override protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        if (!pageHistory.isEmpty()) {
+            state.putString("history_id", id);
+            state.putIntegerArrayList("history_pages", new ArrayList<>(pageHistory));
+        }
+    }
+
+    private void loadLinks(int index) {
+        if (linkJob != null) linkJob.cancel(false);
+        links = null;
+        int token = textGeneration;
+        linkJob = textWorker.submit(() -> {
+            PdfLinks result = PdfLinks.read(this, file, index);
+            runOnUiThread(() -> {
+                if (isDestroyed() || isFinishing() || token != textGeneration) return;
+                links = result;
+                Runnable tap = pendingTap;
+                pendingTap = null;
+                if (tap != null && visible == this && !writing()) tap.run();
+            });
+        });
+    }
+
+    void tapPage(float x, float y, int direction) {
+        if (busy) return;
+        if (pdf == null || x < 0 || x > 1 || y < 0 || y > 1) {
+            turn(direction);
+            return;
+        }
+        if (links == null) {
+            // Allow a tap immediately after display without delaying rendering for PDF metadata.
+            pendingTap = () -> tapPage(x, y, direction);
+            return;
+        }
+        Integer target = links.at(x, y);
+        if (target == null) turn(direction);
+        else if (target == PdfLinks.BACK) goBack();
+        else if (target != page && target >= 0 && target < count) {
+            jump = Jump.FOLLOW;
+            show(target);
+        }
+    }
+
+    private void goBack() {
+        if (busy || pageHistory.isEmpty()) return;
+        int target = pageHistory.get(pageHistory.size() - 1);
+        if (target == page || target < 0 || target >= count) {
+            pageHistory.remove(pageHistory.size() - 1);
+            returnPage.setVisibility(pageHistory.isEmpty() ? View.GONE : View.VISIBLE);
+            return;
+        }
+        jump = Jump.BACK;
+        show(target);
+    }
+
+    @Override public void onBackPressed() {
+        if (pageHistory.isEmpty()) super.onBackPressed();
+        else goBack();
+    }
+
     void turn(int direction) { show(page + direction); }
 
     private void startLoad() {
+        pendingTap = null;
         image.finishStroke();
         image.setEnabled(false);
         image.updateBridge();
@@ -402,6 +481,7 @@ public final class Reader extends Activity {
     }
 
     private void previewFailed(String label, String message) {
+        jump = null;
         if (isDestroyed() || isFinishing()) return;
         image.releaseCaches();
         busy = false;
@@ -440,6 +520,16 @@ public final class Reader extends Activity {
                     if (visible == this && !isFinishing()) DirectInk.fullRefresh();
                 }, 170));
             }
+            // Keep the return path intact until the destination has actually loaded.
+            if (jump != null) {
+                if (jump == Jump.BACK) pageHistory.remove(pageHistory.size() - 1);
+                else {
+                    if (pageHistory.size() == 32) pageHistory.remove(0);
+                    pageHistory.add(page);
+                }
+                jump = null;
+                returnPage.setVisibility(pageHistory.isEmpty() ? View.GONE : View.VISIBLE);
+            }
             displayed = true;
             page = index;
             count = pages;
@@ -458,6 +548,7 @@ public final class Reader extends Activity {
             }
             busy = false;
             textGeneration++;
+            if (pdf != null) loadLinks(index);
             if (textJob != null) textJob.cancel(false);
             textJob = null;
             readingHtmlText = false;
@@ -555,6 +646,7 @@ public final class Reader extends Activity {
     }
 
     @Override protected void onDestroy() {
+        if (linkJob != null) linkJob.cancel(false);
         if (textJob != null) textJob.cancel(false);
         if (editor != null) editor.dismiss();
         if (html != null) html.close();

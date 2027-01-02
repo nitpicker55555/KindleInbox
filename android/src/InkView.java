@@ -498,7 +498,7 @@ final class InkView extends View {
                 if (effectiveTool() == Tool.READ && !moved) {
                     InkStore.Mark mark = marks.at(pageX(x), pageY(y));
                     if (mark != null) reader.editMark(mark, null, background);
-                    else reader.turn(touchX < getWidth() * 0.4 ? -1 : 1);
+                    else reader.tapPage(pageX(x), pageY(y), touchX < getWidth() * 0.4 ? -1 : 1);
                 } else if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > Math.max(2 * slop, getWidth() / 12)) {
                     reader.turn(dx < 0 ? 1 : -1);
                 }

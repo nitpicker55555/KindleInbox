@@ -39,7 +39,7 @@ import java.util.Map;
 
 /** Read one page at a time. Release PDFBox font resources after each pass. */
 final class PdfText {
-    private static PDDocument open(Context context, File file) throws IOException {
+    static PDDocument open(Context context, File file) throws IOException {
         PDFBoxResourceLoader.init(context.getApplicationContext());
         MemoryUsageSetting memory = MemoryUsageSetting.setupMixed(2L << 20);
         memory.setTempDir(context.getCacheDir());

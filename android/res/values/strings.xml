@@ -10,6 +10,7 @@
     <string name="ai_whole">Include the full document for DeepSeek</string>
     <string name="text_size">Text size\n%1$d%%</string>
     <string name="text_layout">Text size · Ink and highlights stay at their original size</string>
+    <string name="pdf_return">Go back</string>
     <string name="pdf_compat">Compat</string>
     <string name="ai_settings">AI settings</string>
     <string name="ai_prompt">System prompt</string>
